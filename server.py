@@ -6,7 +6,7 @@ import sqlite3
 import requests
 import random
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 app = FastAPI(title="devarat Global Travel API")
 
@@ -24,7 +24,6 @@ PARTNER_MARKER = "824231"
 def serve_homepage():
     return FileResponse("index.html")
 
-# ================= БАЗА ДАННЫХ (SQLITE) =================
 def init_db():
     conn = sqlite3.connect("devarat.db")
     cur = conn.cursor()
@@ -65,7 +64,6 @@ class BookingData(BaseModel):
     doc_num: str
     price: str
 
-# ================= АВТОРИЗАЦИЯ И БРОНИ =================
 @app.post("/api/register")
 def register_user(data: AuthData):
     conn = sqlite3.connect("devarat.db")
@@ -116,29 +114,25 @@ def get_user_bookings(user_email: str):
     conn.close()
     return [{"code": r[0], "title": r[1], "passenger": r[2], "price": r[3], "date": r[4]} for r in rows]
 
-# ================= ОПРЕДЕЛЕНИЕ IATA-КОДА ЛЮБОГО ГОРОДА МИРА =================
 CITY_FALLBACK = {
-    "москва": ("MOW", "Россия"),
-    "санкт-петербург": ("LED", "Россия"),
-    "сочи": ("AER", "Россия"),
-    "казань": ("KZN", "Россия"),
-    "калининград": ("KGD", "Россия"),
-    "екатеринбург": ("SVX", "Россия"),
-    "минеральные воды": ("MRV", "Россия"),
-    "стамбул": ("IST", "Турция"),
-    "анталия": ("AYT", "Турция"),
-    "дубай": ("DXB", "ОАЭ"),
-    "париж": ("PAR", "Франция"),
-    "лондон": ("LON", "Великобритания"),
-    "рим": ("ROM", "Италия"),
-    "бангкок": ("BKK", "Таиланд"),
-    "пхукет": ("HKT", "Таиланд"),
-    "токио": ("TYO", "Япония"),
-    "нью-йорк": ("NYC", "США"),
-    "ереван": ("EVN", "Армения"),
-    "алматы": ("ALA", "Казахстан"),
-    "ташкент": ("TAS", "Узбекистан"),
-    "белград": ("BEG", "Сербия")
+    "москва": ("MOW", "Россия"), "санкт-петербург": ("LED", "Россия"), "сочи": ("AER", "Россия"),
+    "казань": ("KZN", "Россия"), "калининград": ("KGD", "Россия"), "екатеринбург": ("SVX", "Россия"),
+    "минеральные воды": ("MRV", "Россия"), "стамбул": ("IST", "Турция"), "анталия": ("AYT", "Турция"),
+    "дубай": ("DXB", "ОАЭ"), "париж": ("PAR", "Франция"), "лондон": ("LON", "Великобритания"),
+    "рим": ("ROM", "Италия"), "бангкок": ("BKK", "Таиланд"), "пхукет": ("HKT", "Таиланд"),
+    "токио": ("TYO", "Япония"), "нью-йорк": ("NYC", "США"), "ереван": ("EVN", "Армения"),
+    "алматы": ("ALA", "Казахстан"), "ташкент": ("TAS", "Узбекистан"), "белград": ("BEG", "Сербия"),
+    "тбилиси": ("TBS", "Грузия"), "баку": ("GYD", "Азербайджан"), "пекин": ("PEK", "Китай")
+}
+
+AIRLINES_NAMES = {
+    "SU": "Аэрофлот", "DP": "Победа", "S7": "S7 Airlines", "U6": "Уральские авиалинии",
+    "UT": "Utair", "FV": "Россия", "N4": "Nordwind Airlines", "WZ": "Red Wings",
+    "5N": "Smartavia", "TK": "Turkish Airlines", "PC": "Pegasus Airlines", "EK": "Emirates",
+    "FZ": "flydubai", "QR": "Qatar Airways", "EY": "Etihad Airways", "3F": "FlyOne Armenia",
+    "A4": "Азимут", "HY": "Uzbekistan Airways", "KC": "Air Astana", "B2": "Белавиа",
+    "JU": "Air Serbia", "CA": "Air China", "MU": "China Eastern", "CZ": "China Southern",
+    "HU": "Hainan Airlines", "TG": "Thai Airways"
 }
 
 def resolve_iata(city_name: str) -> dict:
@@ -165,7 +159,6 @@ def resolve_iata(city_name: str) -> dict:
         pass
     return {"code": "MOW", "name": city_name, "country": ""}
 
-# ================= ГЛОБАЛЬНЫЙ ПОИСК РЕАЛЬНЫХ АВИАБИЛЕТОВ =================
 @app.get("/api/flights")
 def search_global_flights(origin_city: str, destination_city: str, depart_date: str):
     orig = resolve_iata(origin_city)
@@ -180,7 +173,7 @@ def search_global_flights(origin_city: str, destination_city: str, depart_date: 
             "departure_at": depart_date[:7],
             "currency": "rub",
             "sorting": "price",
-            "limit": 15,
+            "limit": 20,
             "token": TRAVELPAYOUTS_TOKEN.strip()
         }
         r = requests.get(api_url, params=params, timeout=10).json()
@@ -188,25 +181,40 @@ def search_global_flights(origin_city: str, destination_city: str, depart_date: 
         if r.get("success") and r.get("data"):
             results = []
             for idx, f in enumerate(r["data"]):
-                dep_dt = f.get("departure_at", "")
-                dep_time = dep_dt[11:16] if len(dep_dt) >= 16 else "10:00"
-                dep_day = dep_dt[:10] if len(dep_dt) >= 10 else depart_date
-                dur_min = f.get("duration", 240)
+                dep_dt_str = f.get("departure_at", "")
+                dur_min = int(f.get("duration", 240))
                 hours, mins = divmod(dur_min, 60)
-                airline = f.get("airline", "IATA")
-                flight_num = f"{airline}-{f.get('flight_number', 100 + idx)}"
+
+                dep_time = "10:00"
+                arr_time = "14:00"
+                dep_day = depart_date
+                if len(dep_dt_str) >= 16:
+                    dep_day = dep_dt_str[:10]
+                    dep_time = dep_dt_str[11:16]
+                    try:
+                        dt_obj = datetime.strptime(dep_dt_str[:16], "%Y-%m-%dT%H:%M")
+                        arr_obj = dt_obj + timedelta(minutes=dur_min)
+                        arr_time = arr_obj.strftime("%H:%M")
+                        if arr_obj.date() > dt_obj.date():
+                            arr_time += " (+1)"
+                    except Exception:
+                        arr_time = "По расп."
+
+                airline_code = f.get("airline", "AV")
+                airline_name = AIRLINES_NAMES.get(airline_code, f"Авиакомпания {airline_code}")
+                flight_num = f"{airline_code}-{f.get('flight_number', 100 + idx)}"
                 transfers = f.get("transfers", 0)
                 raw_link = f.get("link", "")
                 buy_url = ("https://www." + "aviasales.ru" + raw_link + "&marker=" + PARTNER_MARKER) if raw_link else ""
 
                 results.append({
                     "id": flight_num,
-                    "logo": airline,
-                    "carrier": f"Авиакомпания {airline} ({dep_day})",
+                    "logo": airline_code,
+                    "carrier": f"{airline_name} • {dep_day}",
                     "aircraft": "Регулярный рейс",
                     "badge": "Реальный тариф API" if idx > 0 else "Самый дешёвый (Live)",
                     "dep": dep_time,
-                    "arr": "По расписанию",
+                    "arr": arr_time,
                     "durMin": dur_min,
                     "durText": f"{hours} ч {mins} мин",
                     "stops": transfers,
@@ -227,50 +235,37 @@ def search_global_flights(origin_city: str, destination_city: str, depart_date: 
     except Exception as e:
         api_error = str(e)
 
-    # Резервный блок
-    is_international = orig["country"] != dest["country"]
-    if is_international:
-        carriers = [
-            ("TK", "Turkish Airlines", "Boeing 777-300ER", 34500, 1),
-            ("EK", "Emirates", "Airbus A380-800", 52900, 1),
-            ("QR", "Qatar Airways", "Boeing 787 Dreamliner", 48200, 1),
-            ("SU", "Аэрофлот", "Airbus A330-300", 39800, 0),
-            ("JU", "Air Serbia", "Airbus A320", 31900, 1)
-        ]
-    else:
-        carriers = [
-            ("SU", "Аэрофлот", "Airbus A321neo", 7850, 0),
-            ("DP", "Победа", "Boeing 737-800", 4890, 0),
-            ("S7", "S7 Airlines", "Airbus A320", 8290, 0),
-            ("U6", "Уральские авиалинии", "Airbus A321", 5640, 1)
-        ]
+    return {"mode": "global_demo", "debug_reason": api_error, "origin": orig, "destination": dest, "flights": []}
 
-    demo_flights = []
-    times = [("08:40", "13:15", 275), ("14:20", "21:45", 445), ("19:10", "01:30 (+1)", 380), ("23:45", "06:10 (+1)", 385)]
-    for i, (code, name, plane, base_price, stops) in enumerate(carriers):
-        dep, arr, dur = times[i % len(times)]
-        h, m = divmod(dur, 60)
-        demo_flights.append({
-            "id": f"{code}-{random.randint(100, 999)}",
-            "logo": code,
-            "carrier": name,
-            "aircraft": plane,
-            "badge": "Прямой рейс" if stops == 0 else "Стыковочный рейс",
-            "dep": dep,
-            "arr": arr,
-            "durMin": dur,
-            "durText": f"{h} ч {m} мин",
-            "stops": stops,
-            "baggage": code != "DP",
-            "baggageText": "Ручная кладь 10 кг + Багаж 23 кг" if code != "DP" else "Только ручная кладь",
-            "price": base_price + random.randint(-400, 1200),
-            "from": orig["name"],
-            "to": dest["name"],
-            "codeFrom": orig["code"],
-            "termFrom": orig["country"] or orig["name"],
-            "codeTo": dest["code"],
-            "termTo": dest["country"] or dest["name"],
-            "buyUrl": ""
-        })
-
-    return {"mode": "global_demo", "debug_reason": api_error, "origin": orig, "destination": dest, "flights": demo_flights}
+@app.get("/api/special-offers")
+def get_special_offers(origin_city: str = "Москва"):
+    orig = resolve_iata(origin_city)
+    try:
+        url = "https://api." + "travelpayouts.com" + "/v1/prices/" + "cheap"
+        params = {"origin": orig["code"], "currency": "rub", "token": TRAVELPAYOUTS_TOKEN.strip()}
+        r = requests.get(url, params=params, timeout=10).json()
+        if r.get("success") and r.get("data"):
+            offers = []
+            dest_names = {
+                "IST": ("Стамбул", "Турция"), "AYT": ("Анталья", "Турция"), "DXB": ("Дубай", "ОАЭ"),
+                "EVN": ("Ереван", "Армения"), "AER": ("Сочи", "Россия"), "LED": ("Санкт-Петербург", "Россия"),
+                "BKK": ("Бангкок", "Таиланд"), "HKT": ("Пхукет", "Таиланд"), "TAS": ("Ташкент", "Узбекистан"),
+                "ALA": ("Алматы", "Казахстан"), "GYD": ("Баку", "Азербайджан"), "TBS": ("Тбилиси", "Грузия"),
+                "BEG": ("Белград", "Сербия"), "KGD": ("Калининград", "Россия"), "MRV": ("Минеральные Воды", "Россия"),
+                "KZN": ("Казань", "Россия"), "PEK": ("Пекин", "Китай"), "PVG": ("Шанхай", "Китай")
+            }
+            for dest_code, variants in r["data"].items():
+                if dest_code in dest_names and variants:
+                    first_key = list(variants.keys())[0]
+                    info = variants[first_key]
+                    city_ru, country_ru = dest_names[dest_code]
+                    offers.append({
+                        "from": orig["name"], "to": city_ru, "country": country_ru,
+                        "price": int(info.get("price", 0)), "date": info.get("departure_at", "")[:10],
+                        "airline": AIRLINES_NAMES.get(info.get("airline", ""), info.get("airline", ""))
+                    })
+            offers.sort(key=lambda x: x["price"])
+            return {"origin": orig["name"], "offers": offers[:18]}
+    except Exception:
+        pass
+    return {"origin": orig["name"], "offers": []}
