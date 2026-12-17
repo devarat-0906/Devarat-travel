@@ -762,7 +762,7 @@
 
     <script>
                 // ================= БРОНИРОВАНИЕ =================
-               const API_URL = ["https://", "devarat-api", ".", "onrender", ".", "com", "/api"].join("");
+         const API_URL = (window.location.hostname.includes("onrender.com")) ? "/api" : ("https://" + "devarat-api" + "about:sanitized");
         let state = {
             mode: "avia",
             sortBy: "cheap",
