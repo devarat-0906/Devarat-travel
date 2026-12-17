@@ -947,7 +947,7 @@
             if (state.mode === "avia") {
                 container.innerHTML = `<div class="sidebar-card" style="text-align:center; padding:36px;">🌍 Ищем рейсы ${fromCity} → ${toCity} по мировым базам...</div>`;
                 try {
-                    const resp = await fetch(`http://127.0.0{encodeURIComponent(fromCity)}&destination_city=${encodeURIComponent(toCity)}&depart_date=${departDate}`);
+                    const resp = await fetch(`https://onrender.com{encodeURIComponent(fromCity)}&destination_city=${encodeURIComponent(toCity)}&depart_date=${departDate}`);
                     const data = await resp.json();
                     list = data.flights || [];
                     const origCountry = data.origin && data.origin.country ? ` (${data.origin.country})` : "";
@@ -1065,7 +1065,8 @@
         }
 
         // ================= БРОНИРОВАНИЕ =================
-               const API_URL = "http://127.0.0";
+               const API_URL = "https://onrender.com";
+
 
         // ================= БРОНИРОВАНИЕ (С СОХРАНЕНИЕМ В БАЗУ) =================
         function openBooking(offer) {
