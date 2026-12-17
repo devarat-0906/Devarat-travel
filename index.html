@@ -1256,4 +1256,11 @@
                 h.textContent = isLogin ? "Вход в devarat Travel" : "Регистрация в devarat";
 
                 const p = document.createElement("p");
-                p.style.cssText = "font-size:13px; color:var(--text-muted
+                p.style.cssText = "font-size:13px; color:var(--text-muted); margin-bottom:16px;";
+                p.textContent = "Данные аккаунта сохраняются в базе данных сервера";
+
+                const form = document.createElement("form");
+                form.onsubmit = async function(e) {
+                    e.preventDefault();
+                    const email = document.getElementById("authEmail").value;
+                    const password = document
