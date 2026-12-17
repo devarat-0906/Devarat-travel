@@ -3,11 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="devavia">
     <meta name="theme-color" content="#C87A45">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 120 110'%3E%3Crect width='120' height='110' rx='24' fill='%23121215'/%3E%3Cpath d='M66 10V45C62 39 54 36 46 36C29.4 36 16 49.4 16 66C16 74.8 19.8 82.7 25.8 88.2L32.5 81.5C28.3 77.6 25.5 72.1 25.5 66C25.5 54.7 34.7 45.5 46 45.5C57.3 45.5 66.5 54.7 66.5 66L98 97.5L105 90.5L75.5 61V17L66 10Z' fill='%23D98A54'/%3E%3Cpath d='M32 88L53 60L64 74L71 66L88 88H76L69 78L62 86L53 73L41 88H32Z' fill='%23D98A54'/%3E%3C/svg%3E">
-    <title>devavia — Поиск дешёвых авиабилетов по всему миру</title>
+    <title>devavia — Поиск дешёвых авиабилетов</title>
     <style>
         :root {
             --bg-page: #F1F5F9;
@@ -41,7 +38,7 @@
             --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.4);
             --shadow-md: 0 14px 35px rgba(0, 0, 0, 0.6);
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
         body { background: var(--bg-page); color: var(--text-main); line-height: 1.45; min-height: 100vh; display: flex; flex-direction: column; padding-bottom: 72px; }
         .brand-text { background: var(--gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
         .container { max-width: 1200px; margin: 0 auto; padding: 0 16px; width: 100%; }
@@ -92,7 +89,7 @@
         .multi-leg-row { display: grid; grid-template-columns: 1.2fr 1.2fr 0.9fr auto; gap: 8px; margin-bottom: 8px; align-items: center; }
 
         .recent-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: var(--text-muted); }
-        .recent-chip { background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-main); padding: 5px 11px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.15s; }
+        .recent-chip { background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-main); padding: 5px 11px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer; }
         .recent-chip:hover { border-color: var(--copper); color: var(--copper); }
 
         .results-layout { display: grid; grid-template-columns: 275px 1fr; gap: 20px; padding: 22px 0; }
@@ -118,20 +115,20 @@
 
         .cal-bars { display: flex; gap: 8px; overflow-x: auto; align-items: flex-end; height: 100px; margin-top: 10px; padding-bottom: 4px; }
         .cal-col { min-width: 66px; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; height: 100%; justify-content: flex-end; }
-        .cal-bar { width: 100%; max-width: 38px; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 6px 6px 3px 3px; transition: 0.2s; }
+        .cal-bar { width: 100%; max-width: 38px; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 6px 6px 3px 3px; }
         .cal-col.active .cal-bar { background: var(--gradient); border-color: transparent; }
         .cal-price { font-size: 10px; font-weight: 700; white-space: nowrap; }
         .cal-date { font-size: 10px; color: var(--text-muted); white-space: nowrap; }
 
         .avs-card-wrap { position: relative; margin-top: 22px; margin-bottom: 14px; }
-        .avs-ribbon { position: absolute; top: -13px; left: 16px; font-size: 11px; font-weight: 700; color: #fff; padding: 3px 12px; border-radius: 99px; z-index: 2; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+        .avs-ribbon { position: absolute; top: -13px; left: 16px; font-size: 11px; font-weight: 700; color: #fff; padding: 3px 12px; border-radius: 99px; z-index: 2; }
         .rib-green { background: #16A34A; }
         .rib-purple { background: #7C3AED; }
         .rib-orange { background: #EA580C; }
         .rib-blue { background: #0284C7; }
 
         .avs-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px 20px; box-shadow: var(--shadow-sm); cursor: pointer; transition: 0.18s; }
-        .avs-card:hover { border-color: var(--copper); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+        .avs-card:hover { border-color: var(--copper); box-shadow: var(--shadow-md); }
 
         .avs-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
         .avs-price { font-size: 26px; font-weight: 800; line-height: 1.1; }
@@ -140,8 +137,7 @@
         .avs-bag-pill { background: var(--bg-subtle); border: 1px solid var(--border); padding: 2px 7px; border-radius: 6px; font-size: 11px; color: var(--text-main); }
 
         .avs-actions { display: flex; align-items: center; gap: 6px; }
-        .icon-circle-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-surface); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; transition: 0.15s; }
-        .icon-circle-btn:hover { border-color: var(--copper); background: var(--copper-bg); }
+        .icon-circle-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-surface); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; }
 
         .avs-bottom { display: grid; grid-template-columns: auto 100px 1fr 100px; gap: 16px; align-items: center; padding-top: 14px; }
         .carrier-logo { width: 38px; height: 38px; border-radius: 50%; background: var(--copper-bg); color: var(--copper); font-weight: 800; font-size: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid var(--border); }
@@ -164,17 +160,17 @@
         .fd-point:last-child { margin-bottom: 0; }
         .fd-dot { position: absolute; left: -21px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--bg-surface); border: 2.5px solid var(--copper); }
         .fd-bag-toggle { display: flex; justify-content: space-between; align-items: center; background: var(--bg-subtle); border: 1px solid var(--border); padding: 11px 13px; border-radius: 12px; margin-bottom: 12px; cursor: pointer; }
-        .fd-bag-toggle input { width: 18px; height: 18px; accent-color: var(--copper); cursor: pointer; }
+        .fd-bag-toggle input { width: 18px; height: 18px; accent-color: var(--copper); }
         .visa-banner { background: rgba(5, 150, 105, 0.1); border: 1px solid rgba(5, 150, 105, 0.3); color: var(--text-main); padding: 10px 12px; border-radius: 12px; font-size: 12px; margin-top: 10px; }
 
-        .budget-bar { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin-top: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; box-shadow: var(--shadow-sm); }
+        .budget-bar { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin-top: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
         .chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
         .chip-btn { background: var(--bg-subtle); border: 1px solid var(--border); color: var(--text-muted); padding: 7px 14px; border-radius: 99px; font-size: 13px; font-weight: 600; cursor: pointer; }
         .chip-btn.active { background: var(--copper-bg); color: var(--copper); border-color: var(--copper); }
 
         .dest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 18px; }
-        .dest-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 20px; cursor: pointer; transition: 0.2s; box-shadow: var(--shadow-sm); }
-        .dest-card:hover { border-color: var(--copper); transform: translateY(-2px); }
+        .dest-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 20px; cursor: pointer; box-shadow: var(--shadow-sm); }
+        .dest-card:hover { border-color: var(--copper); }
 
         .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
         .stat-box { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
@@ -182,23 +178,21 @@
 
         .seat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 220px; margin: 10px auto 14px; padding: 10px; background: var(--bg-subtle); border-radius: 12px; }
         .seat-btn { padding: 7px 4px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-main); font-size: 12px; font-weight: 600; cursor: pointer; }
-        .seat-btn.occupied { background: var(--border); color: var(--text-muted); cursor: not-allowed; }
         .seat-btn.selected { background: var(--gradient); color: #fff; border-color: transparent; }
 
-        .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 100; }
+        .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 100; }
         .modal-backdrop.open { display: flex; }
         .modal { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 20px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; padding: 24px; position: relative; }
-        .modal-close { position: absolute; top: 16px; right: 16px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 50%; width: 32px; height: 32px; color: var(--text-muted); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .modal-close { position: absolute; top: 16px; right: 16px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 50%; width: 32px; height: 32px; color: var(--text-muted); font-size: 16px; cursor: pointer; }
         .form-group { margin-bottom: 12px; }
         .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
         .form-group input { width: 100%; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; color: var(--text-main); font-size: 15px; outline: none; }
 
-        .toast { position: fixed; bottom: 82px; right: 16px; left: 16px; max-width: 380px; margin: 0 auto; background: var(--bg-surface); border: 1.5px solid var(--copper); color: var(--text-main); padding: 12px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; box-shadow: var(--shadow-md); display: none; z-index: 200; text-align: center; }
+        .toast { position: fixed; bottom: 82px; right: 16px; left: 16px; max-width: 380px; margin: 0 auto; background: var(--bg-surface); border: 1.5px solid var(--copper); color: var(--text-main); padding: 12px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; display: none; z-index: 200; text-align: center; }
         .toast.show { display: block; }
 
         .mobile-bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: var(--bg-surface); border-top: 1px solid var(--border); z-index: 50; justify-content: space-around; align-items: center; }
         .mob-nav-btn { background: none; border: none; color: var(--text-muted); font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 6px; }
-        .mob-nav-btn span:first-child { font-size: 18px; }
         .mob-nav-btn.active { color: var(--copper); }
 
         @media (max-width: 900px) {
@@ -243,7 +237,7 @@
             </nav>
 
             <div style="display:flex; gap:7px; align-items:center;">
-                <select id="currSelect" class="curr-select" onchange="changeCurrency(this.value)" title="Валюта цен">
+                <select id="currSelect" class="curr-select" onchange="changeCurrency(this.value)">
                     <option value="RUB">₽ RUB</option>
                     <option value="USD">$ USD</option>
                     <option value="EUR">€ EUR</option>
@@ -254,7 +248,7 @@
             </div>
         </div>
     </header>
-    <!-- СТРАНИЦА 1: ПОИСК -->
+
     <div id="page-search" class="page-view active">
         <section class="hero">
             <div class="container">
@@ -269,7 +263,6 @@
                     <button class="tab-btn" data-mode="hotel" onclick="switchMode('hotel')">🏨 Отели</button>
                 </div>
 
-                <!-- Обычный поиск -->
                 <div class="search-panel" id="transportPanel">
                     <form class="search-grid" onsubmit="runSearch(event)">
                         <div class="field-box"><label>Откуда</label><input type="text" id="fromCity" value="Москва" list="citiesList" oninput="fetchLivePlaces(this.value)" required></div>
@@ -291,7 +284,6 @@
                     </form>
                 </div>
 
-                <!-- Конструктор сложного маршрута -->
                 <div class="search-panel" id="multiRoutePanel" style="display:none;">
                     <div id="multiLegsContainer"></div>
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:8px;">
@@ -305,10 +297,7 @@
                         <div class="field-box"><label>Город или отель</label><input type="text" id="hotelCity" value="Стамбул" list="citiesList" required></div>
                         <div class="field-box"><label>Заезд</label><input type="date" id="checkInDate" required></div>
                         <div class="field-box"><label>Выезд</label><input type="date" id="checkOutDate" required></div>
-                        <div class="field-box">
-                            <label>Гости</label>
-                            <select><option>2 взрослых, 1 номер</option><option>1 взрослый</option></select>
-                        </div>
+                        <div class="field-box"><label>Гости</label><select><option>2 взрослых, 1 номер</option><option>1 взрослый</option></select></div>
                         <button type="submit" class="btn btn-primary search-submit">Найти отели</button>
                     </form>
                 </div>
@@ -353,7 +342,6 @@
         </main>
     </div>
 
-    <!-- СТРАНИЦА 2: КУДА УГОДНО ПО БЮДЖЕТУ -->
     <div id="page-explore" class="page-view container" style="padding-top:24px; padding-bottom:40px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
@@ -379,7 +367,6 @@
         <div class="dest-grid" id="exploreGrid"></div>
     </div>
 
-    <!-- СТРАНИЦА 3: МОИ ПОЕЗДКИ, ПОДПИСКИ И ИЗБРАННОЕ -->
     <div id="page-trips" class="page-view container" style="padding-top:28px; padding-bottom:40px;">
         <h2 style="font-size:26px; margin-bottom:6px;">Мои поездки и закладки</h2>
         <p style="font-size:14px; color:var(--text-muted); margin-bottom:20px;">Подписки на цены (🔔), сохранённые билеты (❤️) и маршрут-квитанции</p>
@@ -388,26 +375,15 @@
         <div id="tripsPageContainer"></div>
     </div>
 
-    <!-- СТРАНИЦА 4: ПОМОЩЬ -->
     <div id="page-help" class="page-view container" style="padding-top:28px; padding-bottom:40px;">
         <h2 style="font-size:26px; margin-bottom:16px;">Справочный центр <span class="brand-text">devavia</span></h2>
         <div class="dest-grid">
-            <div class="card-box">
-                <h3 style="margin-bottom:8px;">✈️ Как работает покупка</h3>
-                <p style="font-size:13px; color:var(--text-muted);">devavia ищет авиабилеты по сотням авиакомпаний и агентств без наценок. Нажмите на любой рейс, чтобы изучить условия тарифа, визовые правила и перейти к оплате.</p>
-            </div>
-            <div class="card-box">
-                <h3 style="margin-bottom:8px;">🔀 Сложные маршруты</h3>
-                <p style="font-size:13px; color:var(--text-muted);">Нажмите кнопку «Сложный маршрут» под строкой поиска, чтобы составить перелёт из нескольких городов за одну поездку.</p>
-            </div>
-            <div class="card-box">
-                <h3 style="margin-bottom:8px;">🔔 Слежение за ценой</h3>
-                <p style="font-size:13px; color:var(--text-muted);">Подпишитесь на снижение цены по нужному маршруту в левой панели фильтров — подписка сохранится в вашем профиле.</p>
-            </div>
+            <div class="card-box"><h3 style="margin-bottom:8px;">✈️ Как работает покупка</h3><p style="font-size:13px; color:var(--text-muted);">devavia ищет авиабилеты по сотням авиакомпаний и агентств без наценок.</p></div>
+            <div class="card-box"><h3 style="margin-bottom:8px;">🔀 Сложные маршруты</h3><p style="font-size:13px; color:var(--text-muted);">Нажмите кнопку «Сложный маршрут» под строкой поиска, чтобы составить перелёт из нескольких городов.</p></div>
+            <div class="card-box"><h3 style="margin-bottom:8px;">🔔 Слежение за ценой</h3><p style="font-size:13px; color:var(--text-muted);">Подпишитесь на снижение цены по нужному маршруту в левой панели фильтров.</p></div>
         </div>
     </div>
 
-    <!-- МОБИЛЬНАЯ НИЖНЯЯ ПАНЕЛЬ -->
     <nav class="mobile-bottom-nav">
         <button class="mob-nav-btn active" data-page="search" onclick="openPage('search')"><span>🔍</span><span>Поиск</span></button>
         <button class="mob-nav-btn" data-page="explore" onclick="openPage('explore')"><span>🌍</span><span>Куда угодно</span></button>
@@ -423,7 +399,6 @@
         <option value="Тбилиси"><option value="Баку"><option value="Пекин"><option value="Калининград">
     </datalist>
 
-    <!-- МОДАЛКИ -->
     <div class="modal-backdrop" id="bookingModal" onclick="if(event.target===this) closeModals()">
         <div class="modal" id="bookingModalBox"><button class="modal-close" onclick="closeModals()">✕</button><div id="bookingBody"></div></div>
     </div>
@@ -436,7 +411,7 @@
     <div class="modal-backdrop" id="alertModal" onclick="if(event.target===this) closeModals()">
         <div class="modal"><button class="modal-close" onclick="closeModals()">✕</button><div id="alertBody"></div></div>
     </div>
-    
-    <script src="app.js"></script>
+
+    <script src="app.js?v=5"></script>
 </body>
 </html>
