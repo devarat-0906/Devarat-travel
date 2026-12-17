@@ -1069,7 +1069,13 @@
 
 
         // ================= БРОНИРОВАНИЕ (С СОХРАНЕНИЕМ В БАЗУ) =================
-        function openBooking(offer) {
+               function openBooking(offer) {
+            if (offer.buyUrl) {
+                window.open(offer.buyUrl, "_blank");
+                showToast("Переходим к официальному оформлению билета...");
+                return;
+            }
+            // ... дальше остается ваш прежний код модального окна
             const body = document.getElementById("bookingModalBody");
             body.innerHTML = "";
             state.selectedSeat = "14A";
