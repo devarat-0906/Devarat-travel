@@ -1207,4 +1207,10 @@ if (document.readyState === "loading") {
 } else {
     initApp();
 }
+function toggleMobileFilters(show) {
+    const el = document.getElementById("filtersAside");
+    if (!el) return;
+    if (show) el.classList.add("mob-open");
+    else el.classList.remove("mob-open");
+}
 
