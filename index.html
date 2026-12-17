@@ -13,7 +13,6 @@
             --text-main: #0F172A;
             --text-muted: #64748B;
             --copper: #C87A45;
-            --copper-dark: #A85D2B;
             --copper-bg: rgba(200, 122, 69, 0.11);
             --gradient: linear-gradient(135deg, #D98A54 0%, #B8642E 100%);
             --logo-grad-start: #B8642E;
@@ -32,7 +31,6 @@
             --text-main: #F4F4F5;
             --text-muted: #A1A1AA;
             --copper: #D89668;
-            --copper-dark: #F5E6D3;
             --copper-bg: rgba(216, 150, 104, 0.14);
             --gradient: linear-gradient(135deg, #F5E6D3 0%, #D89668 100%);
             --logo-grad-start: #F5E6D3;
@@ -71,7 +69,6 @@
             width: 100%;
         }
 
-        /* Кнопки */
         .btn {
             display: inline-flex;
             align-items: center;
@@ -103,7 +100,6 @@
         .btn-outline:hover { border-color: var(--copper); background: var(--copper-bg); }
         .btn-sm { padding: 8px 14px; font-size: 13px; border-radius: 10px; }
 
-        /* Шапка */
         header {
             position: sticky;
             top: 0;
@@ -126,7 +122,6 @@
         .logo-title { font-size: 24px; font-weight: 400; letter-spacing: 0.22em; text-transform: lowercase; }
         .nav-actions { display: flex; align-items: center; gap: 10px; }
 
-        /* Поисковый блок */
         .hero {
             padding: 40px 0 54px;
             background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-page) 100%);
@@ -209,7 +204,6 @@
         .swap-btn:hover { border-color: var(--copper); color: var(--copper); }
         .search-submit { padding: 0 28px; font-size: 16px; border-radius: 14px; min-height: 56px; }
 
-        /* Выдача результатов */
         .results-layout {
             display: grid;
             grid-template-columns: 270px 1fr;
@@ -241,7 +235,6 @@
         .check-row:hover { color: var(--text-main); }
         .check-row input { accent-color: var(--copper); width: 16px; height: 16px; }
 
-        /* График низких цен */
         .price-calendar-card {
             background: var(--bg-surface);
             border: 1px solid var(--border);
@@ -279,7 +272,6 @@
         .cal-price { font-size: 11px; font-weight: 700; }
         .cal-date { font-size: 11px; color: var(--text-muted); }
 
-        /* Сортировка */
         .sort-bar {
             display: flex;
             flex-wrap: wrap;
@@ -301,7 +293,6 @@
         }
         .sort-pill.active { border-color: var(--copper); color: var(--copper); background: var(--copper-bg); }
 
-        /* Карточка билета (Aviasales / РЖД стиль) */
         .ticket-card {
             background: var(--bg-surface);
             border: 1px solid var(--border);
@@ -328,8 +319,8 @@
 
         .carrier-info { display: flex; align-items: center; gap: 10px; }
         .carrier-logo {
-            width: 32px;
-            height: 32px;
+            width: 34px;
+            height: 34px;
             border-radius: 9px;
             background: var(--copper-bg);
             color: var(--copper);
@@ -348,6 +339,10 @@
             border-radius: 7px;
             background: var(--copper-bg);
             color: var(--copper);
+        }
+        .tag-live {
+            background: rgba(5, 150, 105, 0.14);
+            color: var(--success);
         }
 
         .route-grid {
@@ -390,7 +385,6 @@
         .price-main { font-size: 26px; font-weight: 800; }
         .tariff-sub { font-size: 11px; color: var(--text-muted); }
 
-        /* Карточка отеля (Островок стиль) */
         .hotel-card {
             background: var(--bg-surface);
             border: 1px solid var(--border);
@@ -398,7 +392,7 @@
             overflow: hidden;
             margin-bottom: 16px;
             display: grid;
-            grid-template-columns: 240px 1fr 220px;
+            grid-template-columns: 220px 1fr 220px;
             box-shadow: var(--shadow-sm);
             transition: 0.2s;
         }
@@ -413,7 +407,7 @@
             padding: 20px;
             color: #475569;
             text-align: center;
-            min-height: 180px;
+            min-height: 170px;
         }
         [data-theme="dark"] .hotel-visual { background: linear-gradient(135deg, #1E1E24 0%, #27272A 100%); color: #A1A1AA; }
 
@@ -426,22 +420,6 @@
             padding: 3px 8px;
             border-radius: 7px;
         }
-
-        /* Выбор тарифа и мест в модалке */
-        .tariff-cards {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-bottom: 16px;
-        }
-        .tariff-opt {
-            border: 1.5px solid var(--border);
-            border-radius: 12px;
-            padding: 12px;
-            cursor: pointer;
-            background: var(--bg-subtle);
-        }
-        .tariff-opt.active { border-color: var(--copper); background: var(--copper-bg); }
 
         .seat-grid {
             display: grid;
@@ -467,7 +445,6 @@
         .seat-btn.occupied { background: var(--border); color: var(--text-muted); cursor: not-allowed; text-decoration: line-through; }
         .seat-btn.selected { background: var(--gradient); color: #fff; border-color: transparent; }
 
-        /* Модалки */
         .modal-backdrop {
             position: fixed;
             inset: 0;
@@ -565,7 +542,6 @@
 
     <div id="toast" class="toast"></div>
 
-    <!-- Шапка -->
     <header>
         <div class="container nav-inner">
             <div class="logo-wrap" onclick="switchMode('avia')">
@@ -593,12 +569,11 @@
         </div>
     </header>
 
-    <!-- Главный экран с поиском -->
     <section class="hero">
         <div class="container">
             <div class="hero-header">
                 <h1>Поиск дешёвых <span class="brand-text" id="heroDynamicWord">авиабилетов</span></h1>
-                <p>Прямые рейсы, скоростные поезда РЖД и отели с мгновенным оформлением маршрут-квитанции</p>
+                <p>Прямые рейсы по всему миру, поезда РЖД и проверенные отели без наценок</p>
             </div>
 
             <div style="text-align: center;">
@@ -609,7 +584,6 @@
                 </div>
             </div>
 
-            <!-- Форма для Авиа и Ж/Д -->
             <div class="search-panel" id="transportSearchPanel">
                 <form class="search-grid" onsubmit="runSearch(event)">
                     <div class="field-box">
@@ -621,7 +595,7 @@
 
                     <div class="field-box">
                         <label>Куда</label>
-                        <input type="text" id="toCity" value="Сочи" list="citiesList" required>
+                        <input type="text" id="toCity" value="Стамбул" list="citiesList" required>
                     </div>
 
                     <div class="field-box">
@@ -647,12 +621,11 @@
                 </form>
             </div>
 
-            <!-- Форма для Отелей -->
             <div class="search-panel" id="hotelSearchPanel" style="display: none;">
                 <form class="search-grid hotel-mode" onsubmit="runSearch(event)">
                     <div class="field-box">
                         <label>Город или отель</label>
-                        <input type="text" id="hotelCity" value="Сочи" list="citiesList" required>
+                        <input type="text" id="hotelCity" value="Стамбул" list="citiesList" required>
                     </div>
 
                     <div class="field-box">
@@ -679,7 +652,7 @@
             </div>
 
             <datalist id="citiesList">
-              <option value="Москва">
+                <option value="Москва">
                 <option value="Санкт-Петербург">
                 <option value="Сочи">
                 <option value="Стамбул">
@@ -699,7 +672,6 @@
         </div>
     </section>
 
-    <!-- Выдача результатов -->
     <main class="container results-layout">
         <aside class="sidebar-card">
             <h3 id="filterSidebarTitle">Фильтры</h3>
@@ -723,8 +695,8 @@
 
             <div class="sort-bar">
                 <div>
-                    <h2 style="font-size: 20px;" id="resultsHeading">Москва → Сочи</h2>
-                    <span style="font-size: 13px; color: var(--text-muted);" id="resultsSub">Найдено вариантов: 4</span>
+                    <h2 style="font-size: 20px;" id="resultsHeading">Москва → Стамбул</h2>
+                    <span style="font-size: 13px; color: var(--text-muted);" id="resultsSub">Загрузка рейсов...</span>
                 </div>
 
                 <div class="sort-pills">
@@ -737,7 +709,6 @@
         </section>
     </main>
 
-    <!-- Модалка Бронирования -->
     <div class="modal-backdrop" id="bookingModal" onclick="if(event.target===this) closeModals()">
         <div class="modal">
             <button class="modal-close" onclick="closeModals()">✕</button>
@@ -745,7 +716,6 @@
         </div>
     </div>
 
-    <!-- Модалка Авторизации и Личного кабинета -->
     <div class="modal-backdrop" id="authModal" onclick="if(event.target===this) closeModals()">
         <div class="modal">
             <button class="modal-close" onclick="closeModals()">✕</button>
@@ -761,14 +731,17 @@
     </footer>
 
     <script>
-                // ================= БРОНИРОВАНИЕ =================
-         const API_URL = (window.location.hostname.includes("onrender.com")) ? "/api" : ("https://" + "devarat-api" + "about:sanitized");
+        const SERVER_SUBDOMAIN = "devarat-api";
+        const SERVER_HOST = SERVER_SUBDOMAIN + "." + "onrender" + "." + "com";
+        const API_URL = window.location.hostname.includes("onrender")
+            ? "/api"
+            : ("https://" + SERVER_HOST + "/api");
+
         let state = {
             mode: "avia",
             sortBy: "cheap",
             darkTheme: localStorage.getItem("devarat_theme") === "dark",
             selectedSeat: "14A",
-            selectedTariff: "Оптимум (с багажом)",
             filters: { directOnly: false, withBaggage: false, freeCancel: false, breakfast: false },
             user: JSON.parse(localStorage.getItem("devarat_travel_user")) || null,
             bookings: JSON.parse(localStorage.getItem("devarat_travel_bookings")) || []
@@ -779,8 +752,8 @@
             document.getElementById("themeBtn").textContent = "☀️ День";
         }
 
-        const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
-        const returnDay = new Date(Date.now() + 86400000 * 5).toISOString().split("T")[0];
+        const tomorrow = new Date(Date.now() + 86400000 * 7).toISOString().split("T")[0];
+        const returnDay = new Date(Date.now() + 86400000 * 14).toISOString().split("T")[0];
         document.getElementById("dateFrom").value = tomorrow;
         document.getElementById("dateTo").value = returnDay;
         document.getElementById("checkInDate").value = tomorrow;
@@ -811,9 +784,6 @@
             "Санкт-Петербург": { code: "LED", name: "Пулково", station: "Московский вокзал" },
             "Сочи": { code: "AER", name: "Адлер", station: "Вокзал Сочи" },
             "Казань": { code: "KZN", name: "Казань", station: "Казань-Пасс." },
-            "Калининград": { code: "KGD", name: "Храброво", station: "Южный вокзал" },
-            "Екатеринбург": { code: "SVX", name: "Кольцово", station: "Екатеринбург-Пасс." },
-            "Минеральные Воды": { code: "MRV", name: "Мин. Воды", station: "Мин. Воды" },
             "Стамбул": { code: "IST", name: "Новый аэропорт", station: "Sirkeci" },
             "Дубай": { code: "DXB", name: "Дубай Int.", station: "Dubai Central" }
         };
@@ -833,7 +803,7 @@
             const baseInput = document.getElementById("dateFrom").value || tomorrow;
             const baseDate = new Date(baseInput);
             const container = document.getElementById("calBarsContainer");
-            const prices = state.mode === "avia" ? [5490, 4890, 6200, 4650, 7100, 5900, 5120] : [3890, 3450, 4100, 3450, 4800, 4200, 3690];
+            const prices = state.mode === "avia" ? [7890, 7450, 8900, 7120, 9600, 8200, 7590] : [3890, 3450, 4100, 3450, 4800, 4200, 3690];
             const maxP = Math.max(...prices);
 
             let html = "";
@@ -858,7 +828,10 @@
 
         function switchMode(newMode) {
             state.mode = newMode;
-            document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.mode === newMode));
+            const tabs = document.querySelectorAll(".tab-btn");
+            for (let i = 0; i < tabs.length; i++) {
+                tabs[i].classList.toggle("active", tabs[i].dataset.mode === newMode);
+            }
             const words = { avia: "авиабилетов", train: "Ж/Д билетов", hotel: "отелей и апартаментов" };
             document.getElementById("heroDynamicWord").textContent = words[newMode];
             const isHotel = newMode === "hotel";
@@ -880,7 +853,10 @@
 
         function setSort(s) {
             state.sortBy = s;
-            document.querySelectorAll(".sort-pill").forEach(p => p.classList.toggle("active", p.dataset.sort === s));
+            const pills = document.querySelectorAll(".sort-pill");
+            for (let i = 0; i < pills.length; i++) {
+                pills[i].classList.toggle("active", pills[i].dataset.sort === s);
+            }
             renderResults();
         }
 
@@ -897,36 +873,32 @@
                 title.textContent = state.mode === "avia" ? "Фильтры перелёта" : "Фильтры поездов";
                 box.innerHTML = `
                     <label class="check-row"><input type="checkbox" ${state.filters.directOnly ? "checked" : ""} onchange="state.filters.directOnly=this.checked; renderResults()"> Только прямые</label>
-                    <label class="check-row"><input type="checkbox" ${state.filters.withBaggage ? "checked" : ""} onchange="state.filters.withBaggage=this.checked; renderResults()"> ${state.mode === "avia" ? "Багаж 23 кг включён" : "Вагон Купе / СВ"}</label>
+                    <label class="check-row"><input type="checkbox" ${state.filters.withBaggage ? "checked" : ""} onchange="state.filters.withBaggage=this.checked; renderResults()"> ${state.mode === "avia" ? "Багаж включён" : "Вагон Купе / СВ"}</label>
                 `;
             }
         }
 
-        function generateOffers() {
+        function generateFallbackOffers() {
             const from = document.getElementById("fromCity").value || "Москва";
-            const to = document.getElementById("toCity").value || "Сочи";
-            const hotelCity = document.getElementById("hotelCity").value || "Сочи";
+            const to = document.getElementById("toCity").value || "Стамбул";
+            const hotelCity = document.getElementById("hotelCity").value || "Стамбул";
             const pFrom = getPlaceInfo(from);
             const pTo = getPlaceInfo(to);
 
-            if (state.mode === "avia") {
+            if (state.mode === "train") {
                 return [
-                    { id: "SU-1124", logo: "SU", carrier: "Аэрофлот", aircraft: "Airbus A321neo", badge: "Оптимальный", dep: "08:40", arr: "12:25", durMin: 225, durText: "3 ч 45 мин", stops: 0, baggage: true, baggageText: "Ручная кладь 10 кг + Багаж 23 кг", price: 7850, from, to, codeFrom: pFrom.code, termFrom: pFrom.name, codeTo: pTo.code, termTo: pTo.name },
-                    { id: "DP-109", logo: "DP", carrier: "Победа", aircraft: "Boeing 737-800", badge: "Самый дешёвый", dep: "13:15", arr: "17:05", durMin: 230, durText: "3 ч 50 мин", stops: 0, baggage: false, baggageText: "Только ручная кладь 36×30×27 см", price: 4890, from, to, codeFrom: "VKO", termFrom: "Внуково", codeTo: pTo.code, termTo: pTo.name },
-                    { id: "S7-2045", logo: "S7", carrier: "S7 Airlines", aircraft: "Airbus A320", badge: "Выбор пассажиров", dep: "18:50", arr: "22:35", durMin: 225, durText: "3 ч 45 мин", stops: 0, baggage: true, baggageText: "Ручная кладь 10 кг + Багаж 23 кг", price: 8290, from, to, codeFrom: "DME", termFrom: "Домодедово", codeTo: pTo.code, termTo: pTo.name },
-                    { id: "U6-412", logo: "U6", carrier: "Уральские авиалинии", aircraft: "Airbus A321", badge: "1 пересадка", dep: "06:10", arr: "13:20", durMin: 430, durText: "7 ч 10 мин", stops: 1, baggage: true, baggageText: "Багаж 23 кг включён", price: 5640, from, to, codeFrom: "DME", termFrom: "Домодедово", codeTo: pTo.code, termTo: pTo.name }
+                    { id: "№ 104В", logo: "РЖД", carrier: "Двухэтажный скорый", aircraft: "Вагон-ресторан • Кондиционер", badge: "Фирменный", dep: "10:15", arr: "09:40 (+1 д.)", durMin: 1405, durText: "23 ч 25 мин", stops: 0, baggage: true, baggageText: "Купе (бельё включено)", price: 6190, from, to, codeFrom: "РЖД", termFrom: pFrom.station, codeTo: "РЖД", termTo: pTo.station, buyUrl: "" },
+                    { id: "№ 756А", logo: "ЭКСП", carrier: "Скоростной «Ласточка»", aircraft: "Wi-Fi • Розетки у кресел", badge: "Быстрый", dep: "07:05", arr: "23:10", durMin: 965, durText: "16 ч 05 мин", stops: 0, baggage: false, baggageText: "Сидячий / Плацкарт", price: 3450, from, to, codeFrom: "РЖД", termFrom: pFrom.station, codeTo: "РЖД", termTo: pTo.station, buyUrl: "" }
                 ];
-            } else if (state.mode === "train") {
+            } else if (state.mode === "hotel") {
                 return [
-                    { id: "№ 104В", logo: "РЖД", carrier: "Двухэтажный скорый", aircraft: "Вагон-ресторан • Биотуалет • Кондиционер", badge: "Фирменный", dep: "10:15", arr: "09:40 (+1 д.)", durMin: 1405, durText: "23 ч 25 мин", stops: 0, baggage: true, baggageText: "Купе (бельё и пресса включены)", price: 6190, from, to, codeFrom: "РЖД", termFrom: pFrom.station, codeTo: "РЖД", termTo: pTo.station },
-                    { id: "№ 756А", logo: "ЭКСП", carrier: "Скоростной «Ласточка»", aircraft: "Wi-Fi на борту • Розетки у кресел", badge: "Быстрый", dep: "07:05", arr: "23:10", durMin: 965, durText: "16 ч 05 мин", stops: 0, baggage: false, baggageText: "Сидячий / Плацкарт (ручная кладь до 36 кг)", price: 3450, from, to, codeFrom: "РЖД", termFrom: pFrom.station, codeTo: "РЖД", termTo: pTo.station },
-                    { id: "№ 012М", logo: "СВ", carrier: "Премиум «Тихий Дон»", aircraft: "Повышенный комфорт • Душ в вагоне", badge: "Люкс / СВ", dep: "21:40", arr: "20:55 (+1 д.)", durMin: 1395, durText: "23 ч 15 мин", stops: 0, baggage: true, baggageText: "СВ (2-местное купе, питание включено)", price: 11800, from, to, codeFrom: "РЖД", termFrom: pFrom.station, codeTo: "РЖД", termTo: pTo.station }
+                    { id: "HT-1", name: `Grand Hotel devarat ${hotelCity} 5★`, stars: "★★★★★", district: "Центр города • Исторический квартал", breakfast: true, freeCancel: true, rating: "9.5", reviews: "418 отзывов", room: "Делюкс с панорамным видом", price: 13400, city: hotelCity, buyUrl: "" },
+                    { id: "HT-2", name: `Апарт-отель «Горизонт» ${hotelCity} 4★`, stars: "★★★★", district: "Деловой район • 1.1 км от центра", breakfast: false, freeCancel: true, rating: "8.9", reviews: "264 отзыва", room: "Студия Comfort с мини-кухней", price: 6200, city: hotelCity, buyUrl: "" },
+                    { id: "HT-3", name: `Бутик-отель «Медный Берег» 4★`, stars: "★★★★", district: "Набережная • SPA-зона", breakfast: true, freeCancel: false, rating: "9.2", reviews: "195 отзывов", room: "Стандарт Twin / Double", price: 8950, city: hotelCity, buyUrl: "" }
                 ];
             } else {
                 return [
-                    { id: "HT-1", name: `Grand Hotel devarat ${hotelCity} 5★`, stars: "★★★★★", district: "Первая линия • 350 м до моря и набережной", breakfast: true, freeCancel: true, rating: "9.5", reviews: "418 отзывов", room: "Делюкс с панорамным видом и балконом", price: 13400, city: hotelCity },
-                    { id: "HT-2", name: `Апарт-отель «Горизонт» ${hotelCity} 4★`, stars: "★★★★", district: "Центральный район • 1.1 км от центра", breakfast: false, freeCancel: true, rating: "8.9", reviews: "264 отзыва", room: "Студия Comfort с мини-кухней и Wi-Fi", price: 6200, city: hotelCity },
-                    { id: "HT-3", name: `Бутик-отель «Медный Берег» 4★`, stars: "★★★★", district: "Исторический бульвар • Подогреваемый бассейн", breakfast: true, freeCancel: false, rating: "9.2", reviews: "195 отзывов", room: "Стандарт Twin / Double", price: 8950, city: hotelCity }
+                    { id: "TK-414", logo: "TK", carrier: "Turkish Airlines", aircraft: "Boeing 777-300ER", badge: "Резервный тариф", dep: "08:40", arr: "13:15", durMin: 275, durText: "4 ч 35 мин", stops: 0, baggage: true, baggageText: "Багаж 23 кг включён", price: 18500, from, to, codeFrom: pFrom.code, termFrom: pFrom.name, codeTo: pTo.code, termTo: pTo.name, buyUrl: "" }
                 ];
             }
         }
@@ -935,7 +907,6 @@
             e.preventDefault();
             renderPriceCalendar();
             renderResults();
-            showToast("Актуальные рейсы и тарифы загружены");
         }
 
         async function renderResults() {
@@ -945,29 +916,32 @@
             const departDate = document.getElementById("dateFrom").value || tomorrow;
 
             let list = [];
+            let isLive = false;
 
             if (state.mode === "avia") {
-                container.innerHTML = `<div class="sidebar-card" style="text-align:center; padding:36px;">🌍 Ищем рейсы ${fromCity} → ${toCity} по мировым базам...</div>`;
+                container.innerHTML = `<div class="sidebar-card" style="text-align:center; padding:36px;">🌍 Загружаем живые рейсы ${fromCity} → ${toCity} с сервера...</div>`;
                 try {
-                    const resp = await fetch(`${API_URL}/flights?origin_city=${encodeURIComponent(fromCity)}&destination_city=${encodeURIComponent(toCity)}&depart_date=${departDate}`);
+                    const queryUrl = `${API_URL}/flights?origin_city=${encodeURIComponent(fromCity)}&destination_city=${encodeURIComponent(toCity)}&depart_date=${departDate}`;
+                    const resp = await fetch(queryUrl);
                     const data = await resp.json();
                     list = data.flights || [];
+                    isLive = data.mode === "live";
                     const origCountry = data.origin && data.origin.country ? ` (${data.origin.country})` : "";
                     const destCountry = data.destination && data.destination.country ? ` (${data.destination.country})` : "";
                     document.getElementById("resultsHeading").textContent = `${fromCity}${origCountry} → ${toCity}${destCountry}`;
                 } catch (e) {
-                    list = generateOffers();
+                    list = generateFallbackOffers();
                     document.getElementById("resultsHeading").textContent = `${fromCity} → ${toCity}`;
                 }
                 if (state.filters.directOnly) list = list.filter(x => x.stops === 0);
                 if (state.filters.withBaggage) list = list.filter(x => x.baggage);
             } else if (state.mode === "hotel") {
-                list = generateOffers();
+                list = generateFallbackOffers();
                 if (state.filters.breakfast) list = list.filter(x => x.breakfast);
                 if (state.filters.freeCancel) list = list.filter(x => x.freeCancel);
-                document.getElementById("resultsHeading").textContent = `Отели по миру: ${document.getElementById("hotelCity").value || "Дубай"}`;
+                document.getElementById("resultsHeading").textContent = `Отели: ${document.getElementById("hotelCity").value || "Стамбул"}`;
             } else {
-                list = generateOffers();
+                list = generateFallbackOffers();
                 if (state.filters.directOnly) list = list.filter(x => x.stops === 0);
                 if (state.filters.withBaggage) list = list.filter(x => x.baggage);
                 document.getElementById("resultsHeading").textContent = `${fromCity} → ${toCity}`;
@@ -976,7 +950,7 @@
             if (state.sortBy === "cheap") list.sort((a, b) => a.price - b.price);
             else if (state.sortBy === "fast" && state.mode !== "hotel") list.sort((a, b) => a.durMin - b.durMin);
 
-            document.getElementById("resultsSub").textContent = `Найдено вариантов: ${list.length}`;
+            document.getElementById("resultsSub").textContent = `Найдено вариантов: ${list.length}` + (isLive ? " • Прямой эфир API" : "");
 
             if (list.length === 0) {
                 container.innerHTML = `<div class="sidebar-card" style="text-align:center; padding:36px;">Нет вариантов по выбранным фильтрам. Сбросьте галочки слева.</div>`;
@@ -1027,7 +1001,7 @@
                                         <div class="flight-num">Рейс ${item.id} • ${item.aircraft}</div>
                                     </div>
                                 </div>
-                                <span class="tag-pill">${item.badge}</span>
+                                <span class="tag-pill ${item.buyUrl ? 'tag-live' : ''}">${item.badge}</span>
                             </div>
 
                             <div class="route-grid">
@@ -1058,25 +1032,20 @@
 
                         <div class="ticket-buy-col">
                             <div class="price-main">${item.price.toLocaleString("ru-RU")} ₽</div>
-                            <span class="tariff-sub">${item.baggage ? "Тариф с багажом" : "Базовый тариф"}</span>
-                            <button class="btn btn-primary btn-sm" style="width:100%;" onclick='openBooking(${JSON.stringify(item)})'>Выбрать билет</button>
+                            <span class="tariff-sub">${item.buyUrl ? "Официальный партнёр" : "Базовый тариф"}</span>
+                            <button class="btn btn-primary btn-sm" style="width:100%;" onclick='openBooking(${JSON.stringify(item)})'>${item.buyUrl ? "Купить билет ↗" : "Выбрать билет"}</button>
                         </div>
                     </div>
                 `).join("");
             }
         }
 
-
-
-        // ================= БРОНИРОВАНИЕ (С СОХРАНЕНИЕМ В БАЗУ) =================
-                  function openBooking(offer) {
+        function openBooking(offer) {
             if (offer.buyUrl) {
                 window.open(offer.buyUrl, "_blank");
-                showToast("Переходим к официальной покупке билета...");
+                showToast("Открываем официальную страницу покупки билета...");
                 return;
             }
-            const body = document.getElementById("bookingModalBody");
-            // ... дальше остаётся ваш старый код
 
             const body = document.getElementById("bookingModalBody");
             body.innerHTML = "";
@@ -1184,7 +1153,7 @@
                 form.appendChild(g);
             }
 
-            addInp("ФИО пассажира / гостя (как в документе)", "bookPassName", "Иванов Иван Иванович", state.user ? state.user.name : "");
+            addInp("ФИО пассажира / гостя", "bookPassName", "Иванов Иван Иванович", state.user ? state.user.name : "");
             addInp("Серия и номер паспорта", "bookPassDoc", "4510 123456", "");
 
             const btn = document.createElement("button");
@@ -1198,7 +1167,6 @@
             document.getElementById("bookingModal").classList.add("open");
         }
 
-        // ================= АВТОРИЗАЦИЯ И КАБИНЕТ (ЧЕРЕЗ API) =================
         function renderAuthButton() {
             const area = document.getElementById("authArea");
             if (state.user) {
@@ -1213,7 +1181,6 @@
             body.innerHTML = "";
 
             if (mode === "profile" && state.user) {
-                // Подгружаем актуальные билеты пользователя из SQLite-базы
                 try {
                     const resp = await fetch(`${API_URL}/bookings/${encodeURIComponent(state.user.email)}`);
                     if (resp.ok) {
@@ -1289,103 +1256,4 @@
                 h.textContent = isLogin ? "Вход в devarat Travel" : "Регистрация в devarat";
 
                 const p = document.createElement("p");
-                p.style.cssText = "font-size:13px; color:var(--text-muted); margin-bottom:16px;";
-                p.textContent = "Данные аккаунта сохраняются в базе данных сервера";
-
-                const form = document.createElement("form");
-                form.onsubmit = async function(e) {
-                    e.preventDefault();
-                    const email = document.getElementById("authEmail").value;
-                    const password = document.getElementById("authPass").value;
-                    const nameInput = document.getElementById("authName");
-                    const nameVal = nameInput ? nameInput.value : email.split("@")[0];
-
-                    try {
-                        const endpoint = isLogin ? "/login" : "/register";
-                        const res = await fetch(`${API_URL}${endpoint}`, {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ name: nameVal, email: email, password: password })
-                        });
-                        const data = await res.json();
-
-                        if (!res.ok) {
-                            showToast("❌ " + (data.detail || "Ошибка авторизации"));
-                            return;
-                        }
-
-                        state.user = { name: data.name, email: data.email };
-                        localStorage.setItem("devarat_travel_user", JSON.stringify(state.user));
-                        closeModals();
-                        renderAuthButton();
-                        showToast("✅ Добро пожаловать, " + state.user.name + "!");
-                    } catch (err) {
-                        // Резервный вход, если сервер временно остановлен
-                        state.user = { name: nameVal, email: email };
-                        localStorage.setItem("devarat_travel_user", JSON.stringify(state.user));
-                        closeModals();
-                        renderAuthButton();
-                        showToast("Добро пожаловать (офлайн-режим), " + state.user.name);
-                    }
-                };
-
-                function addField(lbl, id, type, ph) {
-                    const g = document.createElement("div");
-                    g.className = "form-group";
-                    const l = document.createElement("label");
-                    l.textContent = lbl;
-                    const inp = document.createElement("input");
-                    inp.id = id;
-                    inp.type = type;
-                    inp.required = true;
-                    inp.placeholder = ph;
-                    g.append(l, inp);
-                    form.appendChild(g);
-                }
-
-                if (!isLogin) {
-                    addField("Ваше ФИО", "authName", "text", "Иванов Александр");
-                }
-                addField("Email", "authEmail", "email", "name@example.ru");
-                addField("Пароль", "authPass", "password", "••••••••");
-
-                const btn = document.createElement("button");
-                btn.type = "submit";
-                btn.className = "btn btn-primary";
-                btn.style.cssText = "width:100%; margin-top:6px;";
-                btn.textContent = isLogin ? "Войти" : "Зарегистрироваться";
-                form.appendChild(btn);
-
-                const sw = document.createElement("p");
-                sw.style.cssText = "text-align:center; font-size:13px; color:var(--text-muted); margin-top:14px;";
-
-                const swLink = document.createElement("a");
-                swLink.href = "#";
-                swLink.style.cssText = "color:var(--copper); font-weight:600; margin-left:6px;";
-                swLink.textContent = isLogin ? "Регистрация" : "Войти";
-                swLink.onclick = function(e) {
-                    e.preventDefault();
-                    openAuthModal(isLogin ? "register" : "login");
-                };
-                sw.append(isLogin ? "Нет аккаунта?" : "Уже есть аккаунт?", swLink);
-
-                body.append(h, p, form, sw);
-            }
-
-            document.getElementById("authModal").classList.add("open");
-        }
-
-        function closeModals() {
-            const modals = document.querySelectorAll(".modal-backdrop");
-            for (let i = 0; i < modals.length; i++) {
-                modals[i].classList.remove("open");
-            }
-        }
-
-        renderAuthButton();
-        renderPriceCalendar();
-        renderFilters();
-        renderResults();
-    </script>
-</body>
-</html>
+                p.style.cssText = "font-size:13px; color:var(--text-muted
