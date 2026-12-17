@@ -55,6 +55,16 @@ def init_db():
             created_at TEXT
         )
     """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS price_alerts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_email TEXT,
+            route TEXT,
+            target_price INTEGER,
+            current_price INTEGER,
+            created_at TEXT
+        )
+    """)
     conn.commit()
     conn.close()
 
@@ -89,6 +99,34 @@ class TrackData(BaseModel):
     event_type: str
     route: str
 
+class AlertData(BaseModel):
+    user_email: str
+    route: str
+    target_price: int
+    current_price: int
+
+@app.post("/api/alerts")
+def create_price_alert(data: AlertData):
+    created_at = datetime.now().strftime("%d.%m.%Y")
+    conn = sqlite3.connect("devarat.db")
+    cur = conn.cursor()
+    cur.execute(
+        "INSERT INTO price_alerts (user_email, route, target_price, current_price, created_at) VALUES (?, ?, ?, ?, ?)",
+        (data.user_email, data.route, data.target_price, data.current_price, created_at)
+    )
+    conn.commit()
+    conn.close()
+    return {"status": "ok", "created_at": created_at}
+
+@app.get("/api/alerts/{user_email}")
+def get_price_alerts(user_email: str):
+    conn = sqlite3.connect("devarat.db")
+    cur = conn.cursor()
+    cur.execute("SELECT id, route, target_price, current_price, created_at FROM price_alerts WHERE user_email = ? ORDER BY id DESC", (user_email,))
+    rows = cur.fetchall()
+    conn.close()
+    return [{"id": r[0], "route": r[1], "target_price": r[2], "current_price": r[3], "date": r[4]} for r in rows]
+
 @app.post("/api/track")
 def track_click(data: TrackData):
     log_event(data.event_type, data.route)
@@ -106,6 +144,8 @@ def get_owner_stats():
     searches_count = cur.fetchone()[0]
     cur.execute("SELECT COUNT(*) FROM analytics WHERE event_type = 'partner_click'")
     clicks_count = cur.fetchone()[0]
+    cur.execute("SELECT COUNT(*) FROM price_alerts")
+    alerts_count = cur.fetchone()[0]
     cur.execute("SELECT route, COUNT(*) as cnt FROM analytics WHERE event_type = 'search' GROUP BY route ORDER BY cnt DESC LIMIT 5")
     top_routes = [{"route": r[0], "count": r[1]} for r in cur.fetchall()]
     conn.close()
@@ -114,6 +154,7 @@ def get_owner_stats():
         "bookings": bookings_count,
         "searches": searches_count,
         "partner_clicks": clicks_count,
+        "alerts": alerts_count,
         "top_routes": top_routes
     }
 
