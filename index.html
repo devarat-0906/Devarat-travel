@@ -89,7 +89,6 @@
         .swap-btn { background: var(--bg-subtle); border: 1px solid var(--border); color: var(--text-main); width: 38px; border-radius: 12px; cursor: pointer; font-size: 16px; }
         .search-submit { padding: 0 24px; font-size: 15px; border-radius: 12px; min-height: 52px; }
 
-        /* Конструктор сложного маршрута */
         .multi-leg-row { display: grid; grid-template-columns: 1.2fr 1.2fr 0.9fr auto; gap: 8px; margin-bottom: 8px; align-items: center; }
 
         .recent-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: var(--text-muted); }
@@ -270,6 +269,7 @@
                     <button class="tab-btn" data-mode="hotel" onclick="switchMode('hotel')">🏨 Отели</button>
                 </div>
 
+                <!-- Обычный поиск -->
                 <div class="search-panel" id="transportPanel">
                     <form class="search-grid" onsubmit="runSearch(event)">
                         <div class="field-box"><label>Откуда</label><input type="text" id="fromCity" value="Москва" list="citiesList" oninput="fetchLivePlaces(this.value)" required></div>
@@ -291,6 +291,7 @@
                     </form>
                 </div>
 
+                <!-- Конструктор сложного маршрута -->
                 <div class="search-panel" id="multiRoutePanel" style="display:none;">
                     <div id="multiLegsContainer"></div>
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:8px;">
@@ -1242,4 +1243,9 @@
                 if (!isBiz) {
                     html += '<label class="fd-bag-toggle">';
                     html += '<div><div style="font-size:13px; font-weight:700;">Добавить багаж 23 кг</div><div style="font-size:12px; color:var(--copper); font-weight:600;">+' + fmtPrice(bagExtraRub) + '</div></div>';
-                    
+                    html += '<input type="checkbox" onchange="toggleDetailBag(this.checked, ' + baseTotalRub + ', ' + bagExtraRub + ')">';
+                    html += '</label>';
+                }
+
+                html += '<div class="fd-card" style="text-align:center;">';
+                html += '<
