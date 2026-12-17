@@ -1,6 +1,6 @@
-const SUB = "devarat-api";
-const DOM = SUB + ".onrender.com";
-const API_URL = window.location.hostname.includes("onrender") ? "/api" : ("https://" + DOM + "/api");
+const API_URL = window.location.hostname.includes("onrender")
+    ? "/api"
+    : "https://onrender.com";
 
 const CURR_RATES = {
     RUB: { rate: 1, sym: "₽" },
@@ -96,7 +96,9 @@ function initApp() {
     const c2 = document.getElementById("checkOutDate");
     if (d1) d1.value = tmr;
     if (c1) c1.value = tmr;
-    if (c2) c2.value = new Date(Date.now() + 86400000 * 14).toISOString().split("T")[0];
+    if (c2) {
+        c2.value = new Date(Date.now() + 86400000 * 14).toISOString().split("T")[0];
+    }
 
     renderAuthBtn();
     drawRecentBar();
@@ -127,17 +129,30 @@ function renderMultiLegs() {
     for (let i = 0; i < multiLegs.length; i++) {
         const leg = multiLegs[i];
         html += '<div class="multi-leg-row">';
-        html += '<div class="field-box"><label>Сегмент ' + (i + 1) + ': Откуда</label><input type="text" value="' + leg.from + '" list="citiesList" oninput="fetchLivePlaces(this.value)" onchange="multiLegs[' + i + '].from=this.value"></div>';
-        html += '<div class="field-box"><label>Куда</label><input type="text" value="' + leg.to + '" list="citiesList" oninput="fetchLivePlaces(this.value)" onchange="multiLegs[' + i + '].to=this.value"></div>';
-        html += '<div class="field-box"><label>Дата</label><input type="date" value="' + leg.date + '" onchange="multiLegs[' + i + '].date=this.value"></div>';
-        html += multiLegs.length > 2 ? '<button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="removeMultiLeg(' + i + ')">✕</button>' : '<div></div>';
+        html += '<div class="field-box"><label>Сегмент ' + (i + 1) + ': Откуда</label>';
+        html += '<input type="text" value="' + leg.from + '" list="citiesList" ';
+        html += 'oninput="fetchLivePlaces(this.value)" onchange="multiLegs[' + i + '].from=this.value"></div>';
+        html += '<div class="field-box"><label>Куда</label>';
+        html += '<input type="text" value="' + leg.to + '" list="citiesList" ';
+        html += 'oninput="fetchLivePlaces(this.value)" onchange="multiLegs[' + i + '].to=this.value"></div>';
+        html += '<div class="field-box"><label>Дата</label>';
+        html += '<input type="date" value="' + leg.date + '" onchange="multiLegs[' + i + '].date=this.value"></div>';
+        if (multiLegs.length > 2) {
+            html += '<button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);" ';
+            html += 'onclick="removeMultiLeg(' + i + ')">✕</button>';
+        } else {
+            html += '<div></div>';
+        }
         html += '</div>';
     }
     box.innerHTML = html;
 }
 
 function addMultiLeg() {
-    if (multiLegs.length >= 4) { showToast("Максимум 4 сегмента в одном маршруте"); return; }
+    if (multiLegs.length >= 4) {
+        showToast("Максимум 4 сегмента в одном маршруте");
+        return;
+    }
     const last = multiLegs[multiLegs.length - 1];
     multiLegs.push({ from: last.to, to: "Москва", date: tmr2 });
     renderMultiLegs();
@@ -151,7 +166,8 @@ function removeMultiLeg(idx) {
 async function runMultiSearch() {
     const box = document.getElementById("resultsContainer");
     document.getElementById("calBox").style.display = "none";
-    const routeTitle = multiLegs.map(function(l) { return l.from; }).join(" → ") + " → " + multiLegs[multiLegs.length - 1].to;
+    const routeTitle = multiLegs.map(function(l) { return l.from; }).join(" → ")
+        + " → " + multiLegs[multiLegs.length - 1].to;
     document.getElementById("resHeading").textContent = "Сложный маршрут: " + routeTitle;
     box.innerHTML = '<div class="card-box" style="text-align:center; padding:30px;">🔀 Подбираем стыковочные сегменты...</div>';
 
@@ -159,7 +175,8 @@ async function runMultiSearch() {
     for (let i = 0; i < multiLegs.length; i++) {
         const leg = multiLegs[i];
         try {
-            const url = API_URL + "/flights?origin_city=" + encodeURIComponent(leg.from) + "&destination_city=" + encodeURIComponent(leg.to) + "&depart_date=" + leg.date;
+            const url = API_URL + "/flights?origin_city=" + encodeURIComponent(leg.from)
+                + "&destination_city=" + encodeURIComponent(leg.to) + "&depart_date=" + leg.date;
             const res = await fetch(url);
             const data = await res.json();
             if (data.flights && data.flights.length > 0) {
@@ -182,14 +199,19 @@ function openAlertModal() {
     const routeName = from + " → " + to;
     const minRub = (filteredOffers.length > 0) ? filteredOffers[0].price : 15000;
     const suggestedRub = Math.round(minRub * 0.9);
+    const userEmail = state.user ? state.user.email : "";
 
     const body = document.getElementById("alertBody");
-    body.innerHTML = '<h3>🔔 Следить за ценой</h3>' +
-        '<p style="font-size:13px; color:var(--text-muted); margin:6px 0 14px;">Маршрут: <strong>' + routeName + '</strong> (сейчас от ' + fmtPrice(minRub) + ')</p>' +
-        '<form onsubmit="submitPriceAlert(event, \'' + routeName + '\', ' + minRub + ')">' +
-        '<div class="form-group"><label>Ваш Email для уведомлений</label><input type="email" id="alertEmail" required value="' + (state.user ? state.user.email : '') + '" placeholder="mail@example.com"></div>' +
-        '<div class="form-group"><label>Желаемая цена (в ₽)</label><input type="number" id="alertTarget" required value="' + suggestedRub + '"></div>' +
-        '<button type="submit" class="btn btn-primary" style="width:100%;">Сохранить подписку</button></form>';
+    let html = '<h3>🔔 Следить за ценой</h3>';
+    html += '<p style="font-size:13px; color:var(--text-muted); margin:6px 0 14px;">';
+    html += 'Маршрут: <strong>' + routeName + '</strong> (сейчас от ' + fmtPrice(minRub) + ')</p>';
+    html += '<form onsubmit="submitPriceAlert(event, \'' + routeName + '\', ' + minRub + ')">';
+    html += '<div class="form-group"><label>Ваш Email для уведомлений</label>';
+    html += '<input type="email" id="alertEmail" required value="' + userEmail + '" placeholder="mail@example.com"></div>';
+    html += '<div class="form-group"><label>Желаемая цена (в ₽)</label>';
+    html += '<input type="number" id="alertTarget" required value="' + suggestedRub + '"></div>';
+    html += '<button type="submit" class="btn btn-primary" style="width:100%;">Сохранить подписку</button></form>';
+    body.innerHTML = html;
     document.getElementById("alertModal").classList.add("open");
 }
 
@@ -201,10 +223,20 @@ async function submitPriceAlert(e, routeName, curRub) {
         await fetch(API_URL + "/alerts", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ user_email: em, route: routeName, target_price: target, current_price: curRub })
+            body: JSON.stringify({
+                user_email: em,
+                route: routeName,
+                target_price: target,
+                current_price: curRub
+            })
         });
     } catch (err) {}
-    state.alerts.unshift({ route: routeName, target_price: target, current_price: curRub, date: new Date().toLocaleDateString("ru-RU") });
+    state.alerts.unshift({
+        route: routeName,
+        target_price: target,
+        current_price: curRub,
+        date: new Date().toLocaleDateString("ru-RU")
+    });
     localStorage.setItem("devavia_alerts", JSON.stringify(state.alerts));
     closeModals();
     showToast("🔔 Подписка сохранена! Доступна во вкладке «Билеты»");
@@ -231,7 +263,9 @@ function formatRuShortDate(isoStr) {
 }
 
 function saveRecentSearch(from, to) {
-    const list = state.recent.filter(function(x) { return !(x.from === from && x.to === to); });
+    const list = state.recent.filter(function(x) {
+        return !(x.from === from && x.to === to);
+    });
     list.unshift({ from: from, to: to });
     state.recent = list.slice(0, 5);
     localStorage.setItem("devavia_recent", JSON.stringify(state.recent));
@@ -241,11 +275,15 @@ function saveRecentSearch(from, to) {
 function drawRecentBar() {
     const bar = document.getElementById("recentSearchesBar");
     if (!bar) return;
-    if (!state.recent || state.recent.length === 0) { bar.innerHTML = ""; return; }
+    if (!state.recent || state.recent.length === 0) {
+        bar.innerHTML = "";
+        return;
+    }
     let html = '<span>Недавние:</span>';
     for (let i = 0; i < state.recent.length; i++) {
         const r = state.recent[i];
-        html += '<button type="button" class="recent-chip" onclick="jumpToRoute(\'' + r.from + '\',\'' + r.to + '\',\'\')">' + r.from + ' → ' + r.to + '</button>';
+        html += '<button type="button" class="recent-chip" onclick="jumpToRoute(\''
+            + r.from + '\',\'' + r.to + '\',\'\')">' + r.from + ' → ' + r.to + '</button>';
     }
     bar.innerHTML = html;
 }
@@ -268,7 +306,7 @@ function handleLogoTap() {
 
 async function openOwnerStats() {
     const body = document.getElementById("statsBody");
-    body.innerHTML = '<h3>📊 Статистика владельца devavia</h3><p style="font-size:13px; color:var(--text-muted); margin-top:8px;">Загрузка аналитики...</p>';
+    body.innerHTML = '<h3>📊 Статистика владельца devavia</h3><p style="font-size:13px; color:var(--text-muted); margin-top:8px;">Загрузка...</p>';
     document.getElementById("statsModal").classList.add("open");
     try {
         const res = await fetch(API_URL + "/stats");
@@ -276,17 +314,19 @@ async function openOwnerStats() {
         let topHtml = "";
         for (let i = 0; i < (st.top_routes || []).length; i++) {
             const r = st.top_routes[i];
-            topHtml += '<div style="display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-bottom:1px solid var(--border);"><span>' + r.route + '</span><strong>' + r.count + ' поисков</strong></div>';
+            topHtml += '<div style="display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-bottom:1px solid var(--border);">';
+            topHtml += '<span>' + r.route + '</span><strong>' + r.count + ' поисков</strong></div>';
         }
-        body.innerHTML = '<h3>📊 Кабинет владельца devavia</h3>' +
-            '<p style="font-size:12px; color:var(--text-muted); margin-top:4px;">Партнёрский маркер: <strong>824231</strong></p>' +
-            '<div class="stat-grid">' +
-            '<div class="stat-box"><div class="stat-num">' + st.searches + '</div><div style="font-size:11px; color:var(--text-muted);">Поисков рейсов</div></div>' +
-            '<div class="stat-box"><div class="stat-num">' + st.partner_clicks + '</div><div style="font-size:11px; color:var(--text-muted);">Переходов к оплате</div></div>' +
-            '<div class="stat-box"><div class="stat-num">' + st.users + '</div><div style="font-size:11px; color:var(--text-muted);">Пользователей</div></div>' +
-            '<div class="stat-box"><div class="stat-num">' + (st.alerts || 0) + '</div><div style="font-size:11px; color:var(--text-muted);">Подписок на цены</div></div>' +
-            '</div><h4 style="font-size:13px; margin:10px 0 6px;">Популярные направления:</h4>' +
-            (topHtml || '<p style="font-size:12px; color:var(--text-muted);">Пока нет данных</p>');
+        let html = '<h3>📊 Кабинет владельца devavia</h3>';
+        html += '<p style="font-size:12px; color:var(--text-muted); margin-top:4px;">Маркер: <strong>824231</strong></p>';
+        html += '<div class="stat-grid">';
+        html += '<div class="stat-box"><div class="stat-num">' + st.searches + '</div><div style="font-size:11px; color:var(--text-muted);">Поисков</div></div>';
+        html += '<div class="stat-box"><div class="stat-num">' + st.partner_clicks + '</div><div style="font-size:11px; color:var(--text-muted);">Переходов</div></div>';
+        html += '<div class="stat-box"><div class="stat-num">' + st.users + '</div><div style="font-size:11px; color:var(--text-muted);">Пользователей</div></div>';
+        html += '<div class="stat-box"><div class="stat-num">' + (st.alerts || 0) + '</div><div style="font-size:11px; color:var(--text-muted);">Подписок</div></div>';
+        html += '</div><h4 style="font-size:13px; margin:10px 0 6px;">Популярные направления:</h4>';
+        html += topHtml || '<p style="font-size:12px; color:var(--text-muted);">Пока нет данных</p>';
+        body.innerHTML = html;
     } catch (e) {
         body.innerHTML = '<h3>📊 Статистика временно недоступна</h3>';
     }
@@ -304,7 +344,8 @@ function fetchLivePlaces(val) {
                 const dl = document.getElementById("citiesList");
                 let opts = "";
                 for (let i = 0; i < list.length; i++) {
-                    opts += '<option value="' + list[i].name + '">' + list[i].name + ' (' + list[i].code + '), ' + list[i].country + '</option>';
+                    opts += '<option value="' + list[i].name + '">' + list[i].name
+                        + ' (' + list[i].code + '), ' + list[i].country + '</option>';
                 }
                 dl.innerHTML = opts;
             }
@@ -368,11 +409,15 @@ function switchMode(m) {
     state.filters.timeSlot = "all";
     state.selectedCalDay = "";
     const tabs = document.querySelectorAll(".tab-btn");
-    for (let i = 0; i < tabs.length; i++) tabs[i].classList.toggle("active", tabs[i].dataset.mode === m);
+    for (let i = 0; i < tabs.length; i++) {
+        tabs[i].classList.toggle("active", tabs[i].dataset.mode === m);
+    }
     const words = { avia: "авиабилетов", train: "Ж/Д билетов", hotel: "отелей" };
     document.getElementById("heroWord").textContent = words[m];
-    document.getElementById("transportPanel").style.display = (m === "avia" && !state.isMulti) || m === "train" ? "block" : "none";
-    document.getElementById("multiRoutePanel").style.display = (m === "avia" && state.isMulti) ? "block" : "none";
+    document.getElementById("transportPanel").style.display =
+        (m === "avia" && !state.isMulti) || m === "train" ? "block" : "none";
+    document.getElementById("multiRoutePanel").style.display =
+        (m === "avia" && state.isMulti) ? "block" : "none";
     document.getElementById("hotelPanel").style.display = m === "hotel" ? "block" : "none";
     if (!state.isMulti) renderResults();
 }
@@ -410,7 +455,10 @@ function renderLiveCalFromOffers() {
         }
     }
     const days = Object.keys(dayMinMap).sort();
-    if (days.length === 0) { box.style.display = "none"; return; }
+    if (days.length === 0) {
+        box.style.display = "none";
+        return;
+    }
 
     box.style.display = "block";
     let maxP = 1;
@@ -418,8 +466,8 @@ function renderLiveCalFromOffers() {
         if (dayMinMap[days[j]] > maxP) maxP = dayMinMap[days[j]];
     }
 
-    let html = '<div class="cal-col ' + (state.selectedCalDay === "" ? 'active' : '') + '" onclick="filterByCalDay(\'\')">' +
-               '<span class="cal-price">Все дни</span><div class="cal-bar" style="height:46px"></div><span class="cal-date">Месяц</span></div>';
+    let html = '<div class="cal-col ' + (state.selectedCalDay === "" ? "active" : "") + '" onclick="filterByCalDay(\'\')">';
+    html += '<span class="cal-price">Все дни</span><div class="cal-bar" style="height:46px"></div><span class="cal-date">Месяц</span></div>';
 
     for (let k = 0; k < days.length; k++) {
         const dIso = days[k];
@@ -428,8 +476,10 @@ function renderLiveCalFromOffers() {
         const dObj = new Date(dIso);
         const lbl = dObj.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
         const act = state.selectedCalDay === dIso ? "active" : "";
-        html += '<div class="cal-col ' + act + '" onclick="filterByCalDay(\'' + dIso + '\')">' +
-                '<span class="cal-price">' + fmtPrice(pr) + '</span><div class="cal-bar" style="height:' + h + 'px"></div><span class="cal-date">' + lbl + '</span></div>';
+        html += '<div class="cal-col ' + act + '" onclick="filterByCalDay(\'' + dIso + '\')">';
+        html += '<span class="cal-price">' + fmtPrice(pr) + '</span>';
+        html += '<div class="cal-bar" style="height:' + h + 'px"></div>';
+        html += '<span class="cal-date">' + lbl + '</span></div>';
     }
     document.getElementById("calBars").innerHTML = html;
 }
@@ -444,15 +494,27 @@ function buildSidebarFilters() {
     const box = document.getElementById("dynamicFilters");
     if (!box) return;
     if (state.mode === "hotel") {
-        box.innerHTML = '<label class="toggle-row"><span>Завтрак включён</span><label class="switch-ui"><input type="checkbox" ' + (state.filters.food ? "checked" : "") + ' onchange="state.filters.food=this.checked; applyFiltersAndDraw()"><span class="switch-slider"></span></label></label>' +
-            '<label class="toggle-row"><span>Бесплатная отмена</span><label class="switch-ui"><input type="checkbox" ' + (state.filters.cancel ? "checked" : "") + ' onchange="state.filters.cancel=this.checked; applyFiltersAndDraw()"><span class="switch-slider"></span></label></label>';
+        let hHtml = '<label class="toggle-row"><span>Завтрак включён</span><label class="switch-ui">';
+        hHtml += '<input type="checkbox" ' + (state.filters.food ? "checked" : "") + ' onchange="state.filters.food=this.checked; applyFiltersAndDraw()">';
+        hHtml += '<span class="switch-slider"></span></label></label>';
+        hHtml += '<label class="toggle-row"><span>Бесплатная отмена</span><label class="switch-ui">';
+        hHtml += '<input type="checkbox" ' + (state.filters.cancel ? "checked" : "") + ' onchange="state.filters.cancel=this.checked; applyFiltersAndDraw()">';
+        hHtml += '<span class="switch-slider"></span></label></label>';
+        box.innerHTML = hHtml;
         return;
     }
 
-    let html = '';
-    html += '<label class="toggle-row"><span>Только прямые рейсы</span><label class="switch-ui"><input type="checkbox" ' + (state.filters.direct ? "checked" : "") + ' onchange="state.filters.direct=this.checked; applyFiltersAndDraw()"><span class="switch-slider"></span></label></label>';
-    html += '<label class="toggle-row"><span>Показать цену с багажом 23 кг</span><label class="switch-ui"><input type="checkbox" ' + (state.filters.withBagPrice ? "checked" : "") + ' onchange="state.filters.withBagPrice=this.checked; renderLiveCalFromOffers(); applyFiltersAndDraw()"><span class="switch-slider"></span></label></label>';
-    html += '<label class="toggle-row"><span>Без ночных пересадок</span><label class="switch-ui"><input type="checkbox" ' + (state.filters.noNight ? "checked" : "") + ' onchange="state.filters.noNight=this.checked; applyFiltersAndDraw()"><span class="switch-slider"></span></label></label>';
+    let html = '<label class="toggle-row"><span>Только прямые рейсы</span><label class="switch-ui">';
+    html += '<input type="checkbox" ' + (state.filters.direct ? "checked" : "") + ' onchange="state.filters.direct=this.checked; applyFiltersAndDraw()">';
+    html += '<span class="switch-slider"></span></label></label>';
+
+    html += '<label class="toggle-row"><span>Показать цену с багажом 23 кг</span><label class="switch-ui">';
+    html += '<input type="checkbox" ' + (state.filters.withBagPrice ? "checked" : "") + ' onchange="state.filters.withBagPrice=this.checked; renderLiveCalFromOffers(); applyFiltersAndDraw()">';
+    html += '<span class="switch-slider"></span></label></label>';
+
+    html += '<label class="toggle-row"><span>Без ночных пересадок</span><label class="switch-ui">';
+    html += '<input type="checkbox" ' + (state.filters.noNight ? "checked" : "") + ' onchange="state.filters.noNight=this.checked; applyFiltersAndDraw()">';
+    html += '<span class="switch-slider"></span></label></label>';
 
     html += '<div class="filter-section"><h4>Время в пути <span style="color:var(--copper);" id="maxDurLbl">до ' + state.filters.maxHours + ' ч</span></h4>';
     html += '<input type="range" min="2" max="48" value="' + state.filters.maxHours + '" style="width:100%; accent-color:var(--copper); cursor:pointer;" oninput="updateMaxHours(this.value)"></div>';
@@ -481,8 +543,8 @@ function buildSidebarFilters() {
             if (c2 && !apSeen[c2]) { apSeen[c2] = true; airports.push(c2); }
         }
         if (airports.length > 1) {
-            html += '<div class="filter-section"><h4>Аэропорты</h4>' +
-                '<label class="check-row"><input type="radio" name="apFilter" ' + (state.filters.airport === "all" ? "checked" : "") + ' onchange="setAirportFilter(\'all\')"> Все аэропорты</label>';
+            html += '<div class="filter-section"><h4>Аэропорты</h4>';
+            html += '<label class="check-row"><input type="radio" name="apFilter" ' + (state.filters.airport === "all" ? "checked" : "") + ' onchange="setAirportFilter(\'all\')"> Все аэропорты</label>';
             for (let aIdx = 0; aIdx < airports.length; aIdx++) {
                 const ap = airports[aIdx];
                 const chk = state.filters.airport === ap ? "checked" : "";
@@ -500,8 +562,8 @@ function buildSidebarFilters() {
                 airlines.push(cleanName);
             }
         }
-        html += '<div class="filter-section"><h4>Авиакомпании</h4>' +
-            '<label class="check-row"><input type="radio" name="airFilter" ' + (state.filters.airline === "all" ? "checked" : "") + ' onchange="setAirlineFilter(\'all\')"> Все авиакомпании</label>';
+        html += '<div class="filter-section"><h4>Авиакомпании</h4>';
+        html += '<label class="check-row"><input type="radio" name="airFilter" ' + (state.filters.airline === "all" ? "checked" : "") + ' onchange="setAirlineFilter(\'all\')"> Все авиакомпании</label>';
         for (let j = 0; j < airlines.length; j++) {
             const al = airlines[j];
             const chk = state.filters.airline === al ? "checked" : "";
@@ -555,7 +617,9 @@ async function renderResults() {
         saveRecentSearch(from, to);
         box.innerHTML = '<div class="card-box" style="text-align:center; padding:30px;">🌍 Ищем живые рейсы ' + from + ' → ' + to + '...</div>';
         try {
-            const url = API_URL + "/flights?origin_city=" + encodeURIComponent(from) + "&destination_city=" + encodeURIComponent(to) + "&depart_date=" + dt + "&return_date=" + retDt;
+            const url = API_URL + "/flights?origin_city=" + encodeURIComponent(from)
+                + "&destination_city=" + encodeURIComponent(to)
+                + "&depart_date=" + dt + "&return_date=" + retDt;
             const res = await fetch(url);
             const data = await res.json();
             rawOffers = data.flights || [];
@@ -632,7 +696,9 @@ function applyFiltersAndDraw() {
         }
         if (state.filters.direct) list = list.filter(function(x) { return x.stops === 0; });
         if (state.filters.airport !== "all") {
-            list = list.filter(function(x) { return x.codeFrom === state.filters.airport || x.codeTo === state.filters.airport; });
+            list = list.filter(function(x) {
+                return x.codeFrom === state.filters.airport || x.codeTo === state.filters.airport;
+            });
         }
         if (state.filters.noNight) {
             list = list.filter(function(x) {
@@ -675,11 +741,11 @@ function applyFiltersAndDraw() {
     for (let i = 0; i < list.length; i++) {
         const it = list[i];
         if (state.mode === "hotel") {
-            html += '<div class="avs-card-wrap"><div class="avs-card" onclick="bookItem(' + i + ')">' +
-                    '<div class="avs-top"><div><div class="avs-price">' + fmtPrice(it.price) + '</div>' +
-                    '<div class="avs-bag-line"><strong>🏨 ' + it.name + '</strong> • ' + it.stars + '</div>' +
-                    '<div class="avs-bag-line">📍 ' + it.district + '</div></div>' +
-                    '<button class="btn btn-primary btn-sm">Забронировать</button></div></div></div>';
+            html += '<div class="avs-card-wrap"><div class="avs-card" onclick="bookItem(' + i + ')">';
+            html += '<div class="avs-top"><div><div class="avs-price">' + fmtPrice(it.price) + '</div>';
+            html += '<div class="avs-bag-line"><strong>🏨 ' + it.name + '</strong> • ' + it.stars + '</div>';
+            html += '<div class="avs-bag-line">📍 ' + it.district + '</div></div>';
+            html += '<button class="btn btn-primary btn-sm">Забронировать</button></div></div></div>';
         } else {
             const heartIcon = isFav(it) ? "❤️" : "🤍";
             const finalRub = calcFinalRub(it.price);
@@ -733,7 +799,7 @@ function applyFiltersAndDraw() {
             html += '</div>' + extraNote + '</div></div>';
         }
     }
-    box.innerHTML = html || '<div class="card-box" style="text-align:center; margin-top:16px;">По выбранным фильтрам рейсов нет. Попробуйте сбросить фильтры слева или выбрать «Все дни» на графике.</div>';
+    box.innerHTML = html || '<div class="card-box" style="text-align:center; margin-top:16px;">По выбранным фильтрам рейсов нет.</div>';
 }
 
 function shareFlight(idx, event) {
@@ -908,106 +974,3 @@ function proceedPartnerBuy(idx) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ event_type: "partner_click", route: offer.from + " → " + offer.to })
-    }).catch(function() {});
-    window.open(offer.buyUrl, "_blank");
-    showToast("Переходим к официальной оплате билета...");
-}
-
-function setExploreTag(tag) {
-    state.exploreTag = tag;
-    const chips = document.querySelectorAll(".chip-btn");
-    for (let i = 0; i < chips.length; i++) {
-        chips[i].classList.toggle("active", chips[i].dataset.tag === tag);
-    }
-    drawExploreCards();
-}
-
-function updateBudgetFilter(rubVal) {
-    state.maxBudgetRub = parseInt(rubVal, 10);
-    const lbl = document.getElementById("budgetValLabel");
-    if (lbl) lbl.textContent = fmtPrice(state.maxBudgetRub);
-    drawExploreCards();
-}
-
-async function renderExplore() {
-    const grid = document.getElementById("exploreGrid");
-    if (!grid) return;
-    const fromCity = document.getElementById("fromCity").value || "Москва";
-    document.getElementById("exploreOriginTitle").textContent = fromCity;
-    document.getElementById("budgetValLabel").textContent = fmtPrice(state.maxBudgetRub);
-    grid.innerHTML = '<div class="card-box" style="grid-column:1/-1; text-align:center;">🌍 Загружаем лучшие направления мира...</div>';
-
-    try {
-        const res = await fetch(API_URL + "/special-offers?origin_city=" + encodeURIComponent(fromCity));
-        const data = await res.json();
-        exploreOffersCache = data.offers || [];
-    } catch (e) {
-        exploreOffersCache = [];
-    }
-    drawExploreCards();
-}
-
-function drawExploreCards() {
-    const grid = document.getElementById("exploreGrid");
-    if (!grid) return;
-    const noVisaCountries = ["Турция", "Армения", "Грузия", "Азербайджан", "Узбекистан", "Казахстан", "ОАЭ", "Таиланд", "Сербия", "Россия"];
-    const seaCountries = ["Турция", "ОАЭ", "Таиланд", "Россия"];
-    const cisCountries = ["Армения", "Грузия", "Азербайджан", "Узбекистан", "Казахстан"];
-
-    let list = exploreOffersCache.filter(function(o) {
-        if (o.price > state.maxBudgetRub) return false;
-        if (state.exploreTag === "novisa") return noVisaCountries.indexOf(o.country) !== -1;
-        if (state.exploreTag === "sea") return seaCountries.indexOf(o.country) !== -1;
-        if (state.exploreTag === "cis") return cisCountries.indexOf(o.country) !== -1;
-        return true;
-    });
-
-    if (list.length > 0) {
-        let html = "";
-        for (let i = 0; i < list.length; i++) {
-            const o = list[i];
-            html += '<div class="dest-card" onclick="jumpToRoute(\'' + o.from + '\',\'' + o.to + '\',\'' + o.date + '\')">';
-            html += '<div style="display:flex; justify-content:space-between; align-items:center;">';
-            html += '<span class="tag-pill">' + o.country + '</span>';
-            html += '<strong style="color:var(--copper); font-size:15px;">от ' + fmtPrice(o.price) + '</strong></div>';
-            html += '<h3 style="margin:10px 0 4px;">' + o.from + ' → ' + o.to + '</h3>';
-            html += '<p style="font-size:12px; color:var(--text-muted);">' + o.airline + ' • Вылет: ' + o.date + '</p></div>';
-        }
-        grid.innerHTML = html;
-        return;
-    }
-
-    grid.innerHTML = '<div class="card-box" style="grid-column:1/-1; text-align:center;">По выбранному бюджету (' + fmtPrice(state.maxBudgetRub) + ') направлений не найдено. Увеличьте ползунок бюджета!</div>';
-}
-
-function jumpToRoute(f, t, dt) {
-    state.isMulti = false;
-    document.getElementById("toggleMultiBtn").textContent = "🔀 Сложный маршрут";
-    document.getElementById("fromCity").value = f;
-    document.getElementById("toCity").value = t;
-    if (dt) document.getElementById("dateFrom").value = dt;
-    openPage("search");
-    switchMode("avia");
-}
-
-function renderTripsPage() {
-    const alertBox = document.getElementById("alertsPageContainer");
-    if (state.alerts.length > 0) {
-        let aHtml = '<h3 style="font-size:17px; margin-bottom:10px;">🔔 Отслеживаемые цены (' + state.alerts.length + ')</h3>';
-        for (let i = 0; i < state.alerts.length; i++) {
-            const al = state.alerts[i];
-            aHtml += '<div class="card-box" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">' +
-                     '<div><strong>' + al.route + '</strong><div style="font-size:12px; color:var(--text-muted);">Добавлено: ' + al.date + ' • Текущая цена: ' + fmtPrice(al.current_price) + '</div></div>' +
-                     '<span class="tag-pill">Цель: до ' + fmtPrice(al.target_price) + '</span></div>';
-        }
-        alertBox.innerHTML = aHtml;
-    } else {
-        alertBox.innerHTML = "";
-    }
-
-    const favBox = document.getElementById("favsPageContainer");
-    if (state.favorites.length > 0) {
-        let fHtml = '<h3 style="font-size:17px; margin-bottom:10px;">❤️ Сохранённые рейсы (' + state.favorites.length + ')</h3>';
-        for (let i = 0; i < state.favorites.length; i++) {
-            const fv = state.favorites[i];
-            fHtml += '<div class="card-box" style
