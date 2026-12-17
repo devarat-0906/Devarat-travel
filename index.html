@@ -42,7 +42,7 @@
         .brand-text { background: var(--gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
         .container { max-width: 1200px; margin: 0 auto; padding: 0 16px; width: 100%; }
 
-        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 18px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid transparent; transition: 0.2s; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 18px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid transparent; transition: 0.2s; white-space: nowrap; }
         .btn-primary { background: var(--gradient); color: #FFF; box-shadow: 0 4px 14px rgba(200, 122, 69, 0.25); }
         [data-theme="dark"] .btn-primary { color: #09090B; }
         .btn-outline { background: var(--bg-surface); color: var(--text-main); border-color: var(--border); }
@@ -94,17 +94,19 @@
         .cal-price { font-size: 10px; font-weight: 700; }
         .cal-date { font-size: 10px; color: var(--text-muted); }
 
-        .ticket-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin-bottom: 12px; display: grid; grid-template-columns: 1fr 215px; gap: 16px; align-items: center; box-shadow: var(--shadow-sm); }
+        .ticket-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin-bottom: 12px; display: grid; grid-template-columns: 1fr 205px; gap: 18px; align-items: center; box-shadow: var(--shadow-sm); }
         .ticket-card:hover { border-color: var(--copper); }
         .carrier-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
-        .carrier-logo { width: 32px; height: 32px; border-radius: 8px; background: var(--copper-bg); color: var(--copper); font-weight: 800; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+        .carrier-logo { width: 32px; height: 32px; border-radius: 8px; background: var(--copper-bg); color: var(--copper); font-weight: 800; font-size: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .tag-pill { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: var(--copper-bg); color: var(--copper); }
         .tag-live { background: rgba(5, 150, 105, 0.14); color: var(--success); }
-        .route-grid { display: grid; grid-template-columns: 95px 1fr 95px; gap: 10px; align-items: center; }
-        .time-big { font-size: 22px; font-weight: 800; }
+
+        .route-grid { display: grid; grid-template-columns: minmax(75px, auto) 1fr minmax(85px, auto); gap: 12px; align-items: center; }
+        .time-big { font-size: 21px; font-weight: 800; white-space: nowrap; }
         .airport-meta { font-size: 11px; color: var(--text-muted); }
+
         .ticket-buy-col { border-left: 1px solid var(--border); padding-left: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-        .price-main { font-size: 23px; font-weight: 800; }
+        .price-main { font-size: 22px; font-weight: 800; white-space: nowrap; }
 
         .dest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
         .dest-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 20px; cursor: pointer; transition: 0.2s; box-shadow: var(--shadow-sm); }
@@ -126,7 +128,6 @@
         .toast { position: fixed; bottom: 82px; right: 16px; left: 16px; max-width: 380px; margin: 0 auto; background: var(--bg-surface); border: 1.5px solid var(--copper); color: var(--text-main); padding: 12px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; box-shadow: var(--shadow-md); display: none; z-index: 200; text-align: center; }
         .toast.show { display: block; }
 
-        /* Мобильная нижняя панель (как в приложении) */
         .mobile-bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: var(--bg-surface); border-top: 1px solid var(--border); z-index: 50; justify-content: space-around; align-items: center; }
         .mob-nav-btn { background: none; border: none; color: var(--text-muted); font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 6px; }
         .mob-nav-btn span:first-child { font-size: 18px; }
@@ -197,7 +198,7 @@
                     <form class="search-grid" onsubmit="runSearch(event)">
                         <div class="field-box"><label>Откуда</label><input type="text" id="fromCity" value="Москва" list="citiesList" required></div>
                         <button type="button" class="swap-btn" onclick="swapCities()">⇄</button>
-                        <div class="field-box"><label>Куда</label><input type="text" id="toCity" value="Стамбул" list="citiesList" required></div>
+                        <div class="field-box"><label>Куда</label><input type="text" id="toCity" value="Ереван" list="citiesList" required></div>
                         <div class="field-box"><label>Туда</label><input type="date" id="dateFrom" required onchange="renderCal(); renderResults();"></div>
                         <div class="field-box"><label>Обратно</label><input type="date" id="dateTo"></div>
                         <div class="field-box">
@@ -247,7 +248,7 @@
 
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
                     <div>
-                        <h2 style="font-size:19px;" id="resHeading">Москва → Стамбул</h2>
+                        <h2 style="font-size:19px;" id="resHeading">Москва → Ереван</h2>
                         <span style="font-size:12px; color:var(--text-muted);" id="resSub">Загрузка...</span>
                     </div>
                     <div style="display:flex; gap:6px;">
@@ -263,8 +264,13 @@
 
     <!-- СТРАНИЦА 2: НАПРАВЛЕНИЯ МИРА -->
     <div id="page-explore" class="page-view container" style="padding-top:28px; padding-bottom:40px;">
-        <h2 style="font-size:26px; margin-bottom:6px;">Популярные направления <span class="brand-text">по всему миру</span></h2>
-        <p style="font-size:14px; color:var(--text-muted);">Нажмите на карточку страны или города, чтобы загрузить живые рейсы</p>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+                <h2 style="font-size:26px; margin-bottom:4px;">Горячие направления <span class="brand-text">Авиасейлс</span></h2>
+                <p style="font-size:14px; color:var(--text-muted);">Нажмите на карточку, чтобы открыть все рейсы по направлению</p>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="renderExplore()">🔄 Обновить цены</button>
+        </div>
         <div class="dest-grid" id="exploreGrid"></div>
     </div>
 
@@ -307,6 +313,7 @@
         <option value="Дубай"><option value="Париж"><option value="Лондон"><option value="Рим">
         <option value="Бангкок"><option value="Пхукет"><option value="Токио"><option value="Нью-Йорк">
         <option value="Ереван"><option value="Алматы"><option value="Ташкент"><option value="Белград">
+        <option value="Тбилиси"><option value="Баку"><option value="Пекин"><option value="Калининград">
     </datalist>
 
     <!-- МОДАЛКИ -->
@@ -374,6 +381,7 @@
                 btns[i].classList.toggle("active", btns[i].dataset.page === pageName);
             }
             if (pageName === "trips") renderTripsPage();
+            if (pageName === "explore") renderExplore();
             window.scrollTo({ top: 0, behavior: "smooth" });
         }
 
@@ -453,7 +461,7 @@
         async function renderResults() {
             const box = document.getElementById("resultsContainer");
             const from = document.getElementById("fromCity").value || "Москва";
-            const to = document.getElementById("toCity").value || "Стамбул";
+            const to = document.getElementById("toCity").value || "Ереван";
             const dt = document.getElementById("dateFrom").value || tmr;
             let list = [];
             let isLive = false;
@@ -468,7 +476,7 @@
                     isLive = data.mode === "live";
                     document.getElementById("resHeading").textContent = from + " → " + to;
                 } catch (e) {
-                    list = [{ id: "TK-414", logo: "TK", carrier: "Turkish Airlines", aircraft: "Boeing 777", badge: "Резерв", dep: "08:40", arr: "13:15", durMin: 275, durText: "4 ч 35 мин", stops: 0, baggage: true, baggageText: "Багаж 23 кг", price: 18500, from: from, to: to, codeFrom: "SVO", termFrom: from, codeTo: "IST", termTo: to, buyUrl: "" }];
+                    list = [];
                 }
                 if (state.filters.direct) list = list.filter(function(x) { return x.stops === 0; });
                 if (state.filters.bag) list = list.filter(function(x) { return x.baggage; });
@@ -516,7 +524,7 @@
                             '<button class="btn btn-primary btn-sm" style="width:100%;" onclick="bookItem(' + i + ')">' + btnTxt + '</button></div></div>';
                 }
             }
-            box.innerHTML = html || '<div class="card-box" style="text-align:center;">Ничего не найдено</div>';
+            box.innerHTML = html || '<div class="card-box" style="text-align:center;">По выбранным параметрам рейсов пока нет. Попробуйте соседнюю дату или другой город.</div>';
         }
 
         function bookItem(idx) {
@@ -606,29 +614,55 @@
             document.getElementById("bookingModal").classList.add("open");
         }
 
-        function renderExplore() {
+        async function renderExplore() {
+            const grid = document.getElementById("exploreGrid");
+            const fromCity = document.getElementById("fromCity").value || "Москва";
+            grid.innerHTML = '<div class="card-box" style="grid-column:1/-1; text-align:center;">🌍 Загружаем лучшие направления мира из Авиасейлс...</div>';
+
+            try {
+                const res = await fetch(API_URL + "/special-offers?origin_city=" + encodeURIComponent(fromCity));
+                const data = await res.json();
+                const list = data.offers || [];
+
+                if (list.length > 0) {
+                    let html = "";
+                    for (let i = 0; i < list.length; i++) {
+                        const o = list[i];
+                        html += '<div class="dest-card" onclick="jumpToRoute(\'' + o.from + '\',\'' + o.to + '\',\'' + o.date + '\')">' +
+                                '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+                                '<span class="tag-pill">' + o.country + '</span>' +
+                                '<strong style="color:var(--copper); font-size:15px;">от ' + o.price.toLocaleString("ru-RU") + ' ₽</strong></div>' +
+                                '<h3 style="margin:10px 0 4px;">' + o.from + ' → ' + o.to + '</h3>' +
+                                '<p style="font-size:12px; color:var(--text-muted);">' + o.airline + ' • Вылет: ' + o.date + '</p></div>';
+                    }
+                    grid.innerHTML = html;
+                    return;
+                }
+            } catch (e) {}
+
             const places = [
-                { from: "Москва", to: "Стамбул", tag: "Турция • Без визы", desc: "Прямые рейсы каждый день" },
-                { from: "Москва", to: "Дубай", tag: "ОАЭ • Пляжи и шопинг", desc: "Перелёт ~5 ч 30 мин" },
-                { from: "Москва", to: "Пхукет", tag: "Таиланд • Экзотика", desc: "Прямые и стыковочные рейсы" },
-                { from: "Москва", to: "Париж", tag: "Франция • Европа", desc: "Удобные стыковки через Стамбул" },
-                { from: "Москва", to: "Ереван", tag: "Армения • По паспорту РФ", desc: "В пути 3 ч 40 мин" },
-                { from: "Москва", to: "Сочи", tag: "Россия • Курорт", desc: "Десятки рейсов ежедневно" }
+                { from: "Москва", to: "Стамбул", tag: "Турция", desc: "Прямые рейсы каждый день" },
+                { from: "Москва", to: "Дубай", tag: "ОАЭ", desc: "Прямые и стыковочные рейсы" },
+                { from: "Москва", to: "Ереван", tag: "Армения", desc: "По российскому паспорту" },
+                { from: "Москва", to: "Пхукет", tag: "Таиланд", desc: "Пляжный отдых круглый год" },
+                { from: "Москва", to: "Ташкент", tag: "Узбекистан", desc: "Удобные ежедневные вылеты" },
+                { from: "Москва", to: "Сочи", tag: "Россия", desc: "Десятки рейсов ежедневно" }
             ];
             let html = "";
             for (let i = 0; i < places.length; i++) {
                 const p = places[i];
-                html += '<div class="dest-card" onclick="jumpToRoute(\'' + p.from + '\',\'' + p.to + '\')">' +
+                html += '<div class="dest-card" onclick="jumpToRoute(\'' + p.from + '\',\'' + p.to + '\',\'\')">' +
                         '<span class="tag-pill">' + p.tag + '</span>' +
                         '<h3 style="margin:10px 0 4px;">' + p.from + ' → ' + p.to + '</h3>' +
                         '<p style="font-size:13px; color:var(--text-muted);">' + p.desc + '</p></div>';
             }
-            document.getElementById("exploreGrid").innerHTML = html;
+            grid.innerHTML = html;
         }
 
-        function jumpToRoute(f, t) {
+        function jumpToRoute(f, t, dt) {
             document.getElementById("fromCity").value = f;
             document.getElementById("toCity").value = t;
+            if (dt) document.getElementById("dateFrom").value = dt;
             openPage("search");
             switchMode("avia");
         }
