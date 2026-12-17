@@ -8,7 +8,7 @@ import random
 import os
 from datetime import datetime, timedelta
 
-app = FastAPI(title="devarat Global Travel API")
+app = FastAPI(title="devavia Global Travel API")
 
 app.add_middleware(
     CORSMiddleware,
@@ -47,10 +47,31 @@ def init_db():
             created_at TEXT
         )
     """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS analytics (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            event_type TEXT,
+            route TEXT,
+            created_at TEXT
+        )
+    """)
     conn.commit()
     conn.close()
 
 init_db()
+
+def log_event(event_type: str, route: str):
+    try:
+        conn = sqlite3.connect("devarat.db")
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO analytics (event_type, route, created_at) VALUES (?, ?, ?)",
+            (event_type, route, datetime.now().strftime("%d.%m.%Y %H:%M"))
+        )
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
 
 class AuthData(BaseModel):
     name: str = ""
@@ -63,6 +84,38 @@ class BookingData(BaseModel):
     passenger: str
     doc_num: str
     price: str
+
+class TrackData(BaseModel):
+    event_type: str
+    route: str
+
+@app.post("/api/track")
+def track_click(data: TrackData):
+    log_event(data.event_type, data.route)
+    return {"status": "ok"}
+
+@app.get("/api/stats")
+def get_owner_stats():
+    conn = sqlite3.connect("devarat.db")
+    cur = conn.cursor()
+    cur.execute("SELECT COUNT(*) FROM users")
+    users_count = cur.fetchone()[0]
+    cur.execute("SELECT COUNT(*) FROM bookings")
+    bookings_count = cur.fetchone()[0]
+    cur.execute("SELECT COUNT(*) FROM analytics WHERE event_type = 'search'")
+    searches_count = cur.fetchone()[0]
+    cur.execute("SELECT COUNT(*) FROM analytics WHERE event_type = 'partner_click'")
+    clicks_count = cur.fetchone()[0]
+    cur.execute("SELECT route, COUNT(*) as cnt FROM analytics WHERE event_type = 'search' GROUP BY route ORDER BY cnt DESC LIMIT 5")
+    top_routes = [{"route": r[0], "count": r[1]} for r in cur.fetchall()]
+    conn.close()
+    return {
+        "users": users_count,
+        "bookings": bookings_count,
+        "searches": searches_count,
+        "partner_clicks": clicks_count,
+        "top_routes": top_routes
+    }
 
 @app.post("/api/register")
 def register_user(data: AuthData):
@@ -93,7 +146,7 @@ def login_user(data: AuthData):
 
 @app.post("/api/book")
 def create_booking(item: BookingData):
-    code = f"DVR-{random.randint(100000, 999999)}"
+    code = f"DVA-{random.randint(100000, 999999)}"
     created_at = datetime.now().strftime("%d.%m.%Y %H:%M")
     conn = sqlite3.connect("devarat.db")
     cur = conn.cursor()
@@ -159,11 +212,31 @@ def resolve_iata(city_name: str) -> dict:
         pass
     return {"code": "MOW", "name": city_name, "country": ""}
 
+@app.get("/api/places")
+def autocomplete_places(term: str):
+    if len(term.strip()) < 2:
+        return []
+    try:
+        places_url = "https://autocomplete." + "travelpayouts.com"
+        resp = requests.get(
+            places_url,
+            params={"term": term, "locale": "ru", "types[]": ["city", "airport"]},
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=5
+        )
+        items = resp.json()[:8]
+        return [
+            {"name": x.get("name", ""), "code": x.get("code", ""), "country": x.get("country_name", "")}
+            for x in items if x.get("name")
+        ]
+    except Exception:
+        return []
+
 @app.get("/api/flights")
-def search_global_flights(origin_city: str, destination_city: str, depart_date: str):
+def search_global_flights(origin_city: str, destination_city: str, depart_date: str, return_date: str = ""):
     orig = resolve_iata(origin_city)
     dest = resolve_iata(destination_city)
-    api_error = ""
+    log_event("search", f"{orig['name']} → {dest['name']}")
 
     try:
         api_url = "https://api." + "travelpayouts.com" + "/aviasales/v3/" + "prices_for_dates"
@@ -176,13 +249,17 @@ def search_global_flights(origin_city: str, destination_city: str, depart_date: 
             "limit": 20,
             "token": TRAVELPAYOUTS_TOKEN.strip()
         }
+        if return_date and len(return_date) >= 7:
+            params["return_at"] = return_date[:7]
+
         r = requests.get(api_url, params=params, timeout=10).json()
 
         if r.get("success") and r.get("data"):
             results = []
             for idx, f in enumerate(r["data"]):
                 dep_dt_str = f.get("departure_at", "")
-                dur_min = int(f.get("duration", 240))
+                ret_dt_str = f.get("return_at", "")
+                dur_min = int(f.get("duration_to") or f.get("duration") or 240)
                 hours, mins = divmod(dur_min, 60)
 
                 dep_time = "10:00"
@@ -200,6 +277,10 @@ def search_global_flights(origin_city: str, destination_city: str, depart_date: 
                     except Exception:
                         arr_time = "По расп."
 
+                ret_info = ""
+                if ret_dt_str and len(ret_dt_str) >= 16:
+                    ret_info = f"Обратно: {ret_dt_str[:10]} в {ret_dt_str[11:16]}"
+
                 airline_code = f.get("airline", "AV")
                 airline_name = AIRLINES_NAMES.get(airline_code, f"Авиакомпания {airline_code}")
                 flight_num = f"{airline_code}-{f.get('flight_number', 100 + idx)}"
@@ -211,8 +292,8 @@ def search_global_flights(origin_city: str, destination_city: str, depart_date: 
                     "id": flight_num,
                     "logo": airline_code,
                     "carrier": f"{airline_name} • {dep_day}",
-                    "aircraft": "Регулярный рейс",
-                    "badge": "Реальный тариф API" if idx > 0 else "Самый дешёвый (Live)",
+                    "aircraft": ret_info if ret_info else "Регулярный рейс",
+                    "badge": "Туда и обратно (Live)" if ret_info else ("Самый дешёвый (Live)" if idx == 0 else "Реальный тариф API"),
                     "dep": dep_time,
                     "arr": arr_time,
                     "durMin": dur_min,
@@ -230,12 +311,10 @@ def search_global_flights(origin_city: str, destination_city: str, depart_date: 
                     "buyUrl": buy_url
                 })
             return {"mode": "live", "origin": orig, "destination": dest, "flights": results}
-        else:
-            api_error = str(r)
-    except Exception as e:
-        api_error = str(e)
+    except Exception:
+        pass
 
-    return {"mode": "global_demo", "debug_reason": api_error, "origin": orig, "destination": dest, "flights": []}
+    return {"mode": "global_demo", "origin": orig, "destination": dest, "flights": []}
 
 @app.get("/api/special-offers")
 def get_special_offers(origin_city: str = "Москва"):
