@@ -43,7 +43,7 @@
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
 
         body {
@@ -678,7 +678,7 @@
             <div id="dynamicFilters"></div>
 
             <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border);">
-                <button class="btn btn-outline btn-sm" style="width: 100%;" onclick="showToast('🔔 Подписка на снижение цены активирована!')">
+                <button class="btn btn-outline btn-sm" style="width: 100%;" onclick="showToast('Подписка на снижение цены активирована!')">
                     🔔 Следить за ценой
                 </button>
             </div>
@@ -731,11 +731,11 @@
     </footer>
 
     <script>
-        const SERVER_SUBDOMAIN = "devarat-api";
-        const SERVER_HOST = SERVER_SUBDOMAIN + "." + "onrender" + "." + "com";
+        const SERVER_SUB = "devarat-api";
+        const SERVER_DOM = SERVER_SUB + ".onrender.com";
         const API_URL = window.location.hostname.includes("onrender")
             ? "/api"
-            : ("https://" + SERVER_HOST + "/api");
+            : ("https://" + SERVER_DOM + "/api");
 
         let state = {
             mode: "avia",
@@ -763,7 +763,7 @@
             const t = document.getElementById("toast");
             t.textContent = msg;
             t.classList.add("show");
-            setTimeout(() => t.classList.remove("show"), 3200);
+            setTimeout(function() { t.classList.remove("show"); }, 3200);
         }
 
         function toggleTheme() {
@@ -803,8 +803,10 @@
             const baseInput = document.getElementById("dateFrom").value || tomorrow;
             const baseDate = new Date(baseInput);
             const container = document.getElementById("calBarsContainer");
-            const prices = state.mode === "avia" ? [7890, 7450, 8900, 7120, 9600, 8200, 7590] : [3890, 3450, 4100, 3450, 4800, 4200, 3690];
-            const maxP = Math.max(...prices);
+            const prices = state.mode === "avia"
+                ? [7890, 7450, 8900, 7120, 9600, 8200, 7590]
+                : [3890, 3450, 4100, 3450, 4800, 4200, 3690];
+            const maxP = Math.max.apply(null, prices);
 
             let html = "";
             for (let i = -2; i <= 4; i++) {
@@ -815,15 +817,18 @@
                 const hPct = Math.round((price / maxP) * 68);
                 const isSelected = iso === baseInput;
 
-                html += `
-                    <div class="cal-col ${isSelected ? 'active' : ''}" onclick="document.getElementById('dateFrom').value='${iso}'; renderPriceCalendar(); renderResults();">
-                        <span class="cal-price">${price.toLocaleString("ru-RU")} ₽</span>
-                        <div class="cal-bar" style="height: ${hPct}px;"></div>
-                        <span class="cal-date">${label}</span>
-                    </div>
-                `;
+                html += '<div class="cal-col ' + (isSelected ? 'active' : '') + '" onclick="selectCalDate(\'' + iso + '\')">';
+                html += '<span class="cal-price">' + price.toLocaleString("ru-RU") + ' ₽</span>';
+                html += '<div class="cal-bar" style="height: ' + hPct + 'px;"></div>';
+                html += '<span class="cal-date">' + label + '</span></div>';
             }
             container.innerHTML = html;
+        }
+
+        function selectCalDate(iso) {
+            document.getElementById("dateFrom").value = iso;
+            renderPriceCalendar();
+            renderResults();
         }
 
         function switchMode(newMode) {
@@ -865,16 +870,15 @@
             const title = document.getElementById("filterSidebarTitle");
             if (state.mode === "hotel") {
                 title.textContent = "Фильтры отелей";
-                box.innerHTML = `
-                    <label class="check-row"><input type="checkbox" ${state.filters.breakfast ? "checked" : ""} onchange="state.filters.breakfast=this.checked; renderResults()"> Завтрак «шведский стол»</label>
-                    <label class="check-row"><input type="checkbox" ${state.filters.freeCancel ? "checked" : ""} onchange="state.filters.freeCancel=this.checked; renderResults()"> Бесплатная отмена</label>
-                `;
+                box.innerHTML =
+                    '<label class="check-row"><input type="checkbox" ' + (state.filters.breakfast ? "checked" : "") + ' onchange="state.filters.breakfast=this.checked; renderResults()"> Завтрак включён</label>' +
+                    '<label class="check-row"><input type="checkbox" ' + (state.filters.freeCancel ? "checked" : "") + ' onchange="state.filters.freeCancel=this.checked; renderResults()"> Бесплатная отмена</label>';
             } else {
                 title.textContent = state.mode === "avia" ? "Фильтры перелёта" : "Фильтры поездов";
-                box.innerHTML = `
-                    <label class="check-row"><input type="checkbox" ${state.filters.directOnly ? "checked" : ""} onchange="state.filters.directOnly=this.checked; renderResults()"> Только прямые</label>
-                    <label class="check-row"><input type="checkbox" ${state.filters.withBaggage ? "checked" : ""} onchange="state.filters.withBaggage=this.checked; renderResults()"> ${state.mode === "avia" ? "Багаж включён" : "Вагон Купе / СВ"}</label>
-                `;
+                const bagLabel = state.mode === "avia" ? "Багаж включён" : "Вагон Купе / СВ";
+                box.innerHTML =
+                    '<label class="check-row"><input type="checkbox" ' + (state.filters.directOnly ? "checked" : "") + ' onchange="state.filters.directOnly=this.checked; renderResults()"> Только прямые</label>' +
+                    '<label class="check-row"><input type="checkbox" ' + (state.filters.withBaggage ? "checked" : "") + ' onchange="state.filters.withBaggage=this.checked; renderResults()"> ' + bagLabel + '</label>';
             }
         }
 
@@ -887,18 +891,18 @@
 
             if (state.mode === "train") {
                 return [
-                    { id: "№ 104В", logo: "РЖД", carrier: "Двухэтажный скорый", aircraft: "Вагон-ресторан • Кондиционер", badge: "Фирменный", dep: "10:15", arr: "09:40 (+1 д.)", durMin: 1405, durText: "23 ч 25 мин", stops: 0, baggage: true, baggageText: "Купе (бельё включено)", price: 6190, from, to, codeFrom: "РЖД", termFrom: pFrom.station, codeTo: "РЖД", termTo: pTo.station, buyUrl: "" },
-                    { id: "№ 756А", logo: "ЭКСП", carrier: "Скоростной «Ласточка»", aircraft: "Wi-Fi • Розетки у кресел", badge: "Быстрый", dep: "07:05", arr: "23:10", durMin: 965, durText: "16 ч 05 мин", stops: 0, baggage: false, baggageText: "Сидячий / Плацкарт", price: 3450, from, to, codeFrom: "РЖД", termFrom: pFrom.station, codeTo: "РЖД", termTo: pTo.station, buyUrl: "" }
+                    { id: "№ 104В", logo: "РЖД", carrier: "Двухэтажный скорый", aircraft: "Вагон-ресторан • Кондиционер", badge: "Фирменный", dep: "10:15", arr: "09:40 (+1 д.)", durMin: 1405, durText: "23 ч 25 мин", stops: 0, baggage: true, baggageText: "Купе (бельё включено)", price: 6190, from: from, to: to, codeFrom: "РЖД", termFrom: pFrom.station, codeTo: "РЖД", termTo: pTo.station, buyUrl: "" },
+                    { id: "№ 756А", logo: "ЭКСП", carrier: "Скоростной «Ласточка»", aircraft: "Wi-Fi • Розетки у кресел", badge: "Быстрый", dep: "07:05", arr: "23:10", durMin: 965, durText: "16 ч 05 мин", stops: 0, baggage: false, baggageText: "Сидячий / Плацкарт", price: 3450, from: from, to: to, codeFrom: "РЖД", termFrom: pFrom.station, codeTo: "РЖД", termTo: pTo.station, buyUrl: "" }
                 ];
             } else if (state.mode === "hotel") {
                 return [
-                    { id: "HT-1", name: `Grand Hotel devarat ${hotelCity} 5★`, stars: "★★★★★", district: "Центр города • Исторический квартал", breakfast: true, freeCancel: true, rating: "9.5", reviews: "418 отзывов", room: "Делюкс с панорамным видом", price: 13400, city: hotelCity, buyUrl: "" },
-                    { id: "HT-2", name: `Апарт-отель «Горизонт» ${hotelCity} 4★`, stars: "★★★★", district: "Деловой район • 1.1 км от центра", breakfast: false, freeCancel: true, rating: "8.9", reviews: "264 отзыва", room: "Студия Comfort с мини-кухней", price: 6200, city: hotelCity, buyUrl: "" },
-                    { id: "HT-3", name: `Бутик-отель «Медный Берег» 4★`, stars: "★★★★", district: "Набережная • SPA-зона", breakfast: true, freeCancel: false, rating: "9.2", reviews: "195 отзывов", room: "Стандарт Twin / Double", price: 8950, city: hotelCity, buyUrl: "" }
+                    { id: "HT-1", name: "Grand Hotel devarat " + hotelCity + " 5★", stars: "★★★★★", district: "Центр города • Исторический квартал", breakfast: true, freeCancel: true, rating: "9.5", reviews: "418 отзывов", room: "Делюкс с панорамным видом", price: 13400, city: hotelCity, buyUrl: "" },
+                    { id: "HT-2", name: "Апарт-отель «Горизонт» " + hotelCity + " 4★", stars: "★★★★", district: "Деловой район • 1.1 км от центра", breakfast: false, freeCancel: true, rating: "8.9", reviews: "264 отзыва", room: "Студия Comfort с мини-кухней", price: 6200, city: hotelCity, buyUrl: "" },
+                    { id: "HT-3", name: "Бутик-отель «Медный Берег» 4★", stars: "★★★★", district: "Набережная • SPA-зона", breakfast: true, freeCancel: false, rating: "9.2", reviews: "195 отзывов", room: "Стандарт Twin / Double", price: 8950, city: hotelCity, buyUrl: "" }
                 ];
             } else {
                 return [
-                    { id: "TK-414", logo: "TK", carrier: "Turkish Airlines", aircraft: "Boeing 777-300ER", badge: "Резервный тариф", dep: "08:40", arr: "13:15", durMin: 275, durText: "4 ч 35 мин", stops: 0, baggage: true, baggageText: "Багаж 23 кг включён", price: 18500, from, to, codeFrom: pFrom.code, termFrom: pFrom.name, codeTo: pTo.code, termTo: pTo.name, buyUrl: "" }
+                    { id: "TK-414", logo: "TK", carrier: "Turkish Airlines", aircraft: "Boeing 777-300ER", badge: "Резервный тариф", dep: "08:40", arr: "13:15", durMin: 275, durText: "4 ч 35 мин", stops: 0, baggage: true, baggageText: "Багаж 23 кг включён", price: 18500, from: from, to: to, codeFrom: pFrom.code, termFrom: pFrom.name, codeTo: pTo.code, termTo: pTo.name, buyUrl: "" }
                 ];
             }
         }
@@ -908,6 +912,8 @@
             renderPriceCalendar();
             renderResults();
         }
+
+        let currentOffersList = [];
 
         async function renderResults() {
             const container = document.getElementById("resultsContainer");
@@ -919,128 +925,100 @@
             let isLive = false;
 
             if (state.mode === "avia") {
-                container.innerHTML = `<div class="sidebar-card" style="text-align:center; padding:36px;">🌍 Загружаем живые рейсы ${fromCity} → ${toCity} с сервера...</div>`;
+                container.innerHTML = '<div class="sidebar-card" style="text-align:center; padding:36px;">🌍 Загружаем живые рейсы ' + fromCity + ' → ' + toCity + ' с сервера...</div>';
                 try {
-                    const queryUrl = `${API_URL}/flights?origin_city=${encodeURIComponent(fromCity)}&destination_city=${encodeURIComponent(toCity)}&depart_date=${departDate}`;
-                    const resp = await fetch(queryUrl);
+                    const q = API_URL + "/flights?origin_city=" + encodeURIComponent(fromCity) + "&destination_city=" + encodeURIComponent(toCity) + "&depart_date=" + departDate;
+                    const resp = await fetch(q);
                     const data = await resp.json();
                     list = data.flights || [];
                     isLive = data.mode === "live";
-                    const origCountry = data.origin && data.origin.country ? ` (${data.origin.country})` : "";
-                    const destCountry = data.destination && data.destination.country ? ` (${data.destination.country})` : "";
-                    document.getElementById("resultsHeading").textContent = `${fromCity}${origCountry} → ${toCity}${destCountry}`;
+                    const origC = (data.origin && data.origin.country) ? (" (" + data.origin.country + ")") : "";
+                    const destC = (data.destination && data.destination.country) ? (" (" + data.destination.country + ")") : "";
+                    document.getElementById("resultsHeading").textContent = fromCity + origC + " → " + toCity + destC;
                 } catch (e) {
                     list = generateFallbackOffers();
-                    document.getElementById("resultsHeading").textContent = `${fromCity} → ${toCity}`;
+                    document.getElementById("resultsHeading").textContent = fromCity + " → " + toCity;
                 }
-                if (state.filters.directOnly) list = list.filter(x => x.stops === 0);
-                if (state.filters.withBaggage) list = list.filter(x => x.baggage);
+                if (state.filters.directOnly) list = list.filter(function(x) { return x.stops === 0; });
+                if (state.filters.withBaggage) list = list.filter(function(x) { return x.baggage; });
             } else if (state.mode === "hotel") {
                 list = generateFallbackOffers();
-                if (state.filters.breakfast) list = list.filter(x => x.breakfast);
-                if (state.filters.freeCancel) list = list.filter(x => x.freeCancel);
-                document.getElementById("resultsHeading").textContent = `Отели: ${document.getElementById("hotelCity").value || "Стамбул"}`;
+                if (state.filters.breakfast) list = list.filter(function(x) { return x.breakfast; });
+                if (state.filters.freeCancel) list = list.filter(function(x) { return x.freeCancel; });
+                document.getElementById("resultsHeading").textContent = "Отели: " + (document.getElementById("hotelCity").value || "Стамбул");
             } else {
                 list = generateFallbackOffers();
-                if (state.filters.directOnly) list = list.filter(x => x.stops === 0);
-                if (state.filters.withBaggage) list = list.filter(x => x.baggage);
-                document.getElementById("resultsHeading").textContent = `${fromCity} → ${toCity}`;
+                if (state.filters.directOnly) list = list.filter(function(x) { return x.stops === 0; });
+                if (state.filters.withBaggage) list = list.filter(function(x) { return x.baggage; });
+                document.getElementById("resultsHeading").textContent = fromCity + " → " + toCity;
             }
 
-            if (state.sortBy === "cheap") list.sort((a, b) => a.price - b.price);
-            else if (state.sortBy === "fast" && state.mode !== "hotel") list.sort((a, b) => a.durMin - b.durMin);
+            if (state.sortBy === "cheap") {
+                list.sort(function(a, b) { return a.price - b.price; });
+            } else if (state.sortBy === "fast" && state.mode !== "hotel") {
+                list.sort(function(a, b) { return a.durMin - b.durMin; });
+            }
 
-            document.getElementById("resultsSub").textContent = `Найдено вариантов: ${list.length}` + (isLive ? " • Прямой эфир API" : "");
+            currentOffersList = list;
+            document.getElementById("resultsSub").textContent = "Найдено вариантов: " + list.length + (isLive ? " • Прямой эфир API" : "");
 
             if (list.length === 0) {
-                container.innerHTML = `<div class="sidebar-card" style="text-align:center; padding:36px;">Нет вариантов по выбранным фильтрам. Сбросьте галочки слева.</div>`;
+                container.innerHTML = '<div class="sidebar-card" style="text-align:center; padding:36px;">Нет вариантов по выбранным фильтрам.</div>';
                 return;
             }
 
-            if (state.mode === "hotel") {
-                container.innerHTML = list.map(h => `
-                    <div class="hotel-card">
-                        <div class="hotel-visual">
-                            <span style="font-size:34px; margin-bottom:6px;">🏨</span>
-                            <strong style="font-size:13px;">${h.stars}</strong>
-                            <span style="font-size:11px; margin-top:4px;">Мировая база отелей</span>
-                        </div>
-                        <div class="hotel-body">
-                            <div>
-                                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
-                                    <h3 style="font-size:18px;">${h.name}</h3>
-                                    <div style="text-align:right; flex-shrink:0;">
-                                        <span class="rating-badge">${h.rating}</span>
-                                        <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">${h.reviews}</div>
-                                    </div>
-                                </div>
-                                <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">📍 ${h.district}</div>
-                                <div style="font-size:13px; font-weight:600; margin-bottom:10px;">🛏 ${h.room}</div>
-                            </div>
-                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                                ${h.breakfast ? `<span class="tag-pill">☕ Завтрак включён</span>` : `<span class="tag-pill" style="background:var(--bg-subtle); color:var(--text-muted);">Без питания</span>`}
-                                ${h.freeCancel ? `<span class="tag-pill">✓ Бесплатная отмена</span>` : ``}
-                            </div>
-                        </div>
-                        <div class="ticket-buy-col" style="padding:20px;">
-                            <div class="price-main">${h.price.toLocaleString("ru-RU")} ₽</div>
-                            <span class="tariff-sub">за 1 ночь • налоги включены</span>
-                            <button class="btn btn-primary btn-sm" style="width:100%;" onclick='openBooking(${JSON.stringify(h)})'>Выбрать номер</button>
-                        </div>
-                    </div>
-                `).join("");
-            } else {
-                container.innerHTML = list.map(item => `
-                    <div class="ticket-card">
-                        <div>
-                            <div class="carrier-top">
-                                <div class="carrier-info">
-                                    <div class="carrier-logo">${item.logo}</div>
-                                    <div>
-                                        <div style="font-weight:700; font-size:14px;">${item.carrier}</div>
-                                        <div class="flight-num">Рейс ${item.id} • ${item.aircraft}</div>
-                                    </div>
-                                </div>
-                                <span class="tag-pill ${item.buyUrl ? 'tag-live' : ''}">${item.badge}</span>
-                            </div>
+            let cardsHtml = "";
+            for (let i = 0; i < list.length; i++) {
+                const item = list[i];
+                if (state.mode === "hotel") {
+                    cardsHtml += '<div class="hotel-card">';
+                    cardsHtml += '<div class="hotel-visual"><span style="font-size:34px; margin-bottom:6px;">🏨</span><strong style="font-size:13px;">' + item.stars + '</strong><span style="font-size:11px; margin-top:4px;">Мировая база отелей</span></div>';
+                    cardsHtml += '<div class="hotel-body"><div>';
+                    cardsHtml += '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">';
+                    cardsHtml += '<h3 style="font-size:18px;">' + item.name + '</h3>';
+                    cardsHtml += '<div style="text-align:right; flex-shrink:0;"><span class="rating-badge">' + item.rating + '</span><div style="font-size:10px; color:var(--text-muted); margin-top:2px;">' + item.reviews + '</div></div></div>';
+                    cardsHtml += '<div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">📍 ' + item.district + '</div>';
+                    cardsHtml += '<div style="font-size:13px; font-weight:600; margin-bottom:10px;">🛏 ' + item.room + '</div></div>';
+                    cardsHtml += '<div style="display:flex; gap:8px; flex-wrap:wrap;">';
+                    cardsHtml += item.breakfast ? '<span class="tag-pill">☕ Завтрак включён</span>' : '<span class="tag-pill" style="background:var(--bg-subtle); color:var(--text-muted);">Без питания</span>';
+                    if (item.freeCancel) cardsHtml += '<span class="tag-pill">✓ Бесплатная отмена</span>';
+                    cardsHtml += '</div></div>';
+                    cardsHtml += '<div class="ticket-buy-col" style="padding:20px;"><div class="price-main">' + item.price.toLocaleString("ru-RU") + ' ₽</div>';
+                    cardsHtml += '<span class="tariff-sub">за 1 ночь • налоги включены</span>';
+                    cardsHtml += '<button class="btn btn-primary btn-sm" style="width:100%;" onclick="openBookingByIndex(' + i + ')">Выбрать номер</button></div></div>';
+                } else {
+                    const liveClass = item.buyUrl ? "tag-live" : "";
+                    const stopsText = item.stops === 0 ? "Прямой рейс" : "1 пересадка";
+                    const subText = item.buyUrl ? "Официальный партнёр" : "Базовый тариф";
+                    const btnText = item.buyUrl ? "Купить билет ↗" : "Выбрать билет";
 
-                            <div class="route-grid">
-                                <div>
-                                    <div class="time-big">${item.dep}</div>
-                                    <div class="airport-meta"><span class="airport-code">${item.codeFrom}</span> ${item.termFrom}</div>
-                                </div>
-                                <div class="arc-box">
-                                    <div class="dur-label">В пути: ${item.durText}</div>
-                                    <svg width="100%" height="20" viewBox="0 0 180 20" fill="none">
-                                        <path d="M6 16 Q 90 2 174 16" stroke="var(--copper)" stroke-width="2" stroke-dasharray="4 3"/>
-                                        <circle cx="6" cy="16" r="3" fill="var(--copper)"/>
-                                        <circle cx="174" cy="16" r="3" fill="var(--copper)"/>
-                                    </svg>
-                                    <div class="direct-label">${item.stops === 0 ? "Прямой рейс" : "1 пересадка"}</div>
-                                </div>
-                                <div style="text-align:right;">
-                                    <div class="time-big">${item.arr}</div>
-                                    <div class="airport-meta"><span class="airport-code">${item.codeTo}</span> ${item.termTo}</div>
-                                </div>
-                            </div>
+                    cardsHtml += '<div class="ticket-card"><div>';
+                    cardsHtml += '<div class="carrier-top"><div class="carrier-info"><div class="carrier-logo">' + item.logo + '</div>';
+                    cardsHtml += '<div><div style="font-weight:700; font-size:14px;">' + item.carrier + '</div>';
+                    cardsHtml += '<div class="flight-num">Рейс ' + item.id + ' • ' + item.aircraft + '</div></div></div>';
+                    cardsHtml += '<span class="tag-pill ' + liveClass + '">' + item.badge + '</span></div>';
 
-                            <div class="ticket-meta-footer">
-                                <span>🧳 ${item.baggageText}</span>
-                                <span>🌍 Международный стандарт бронирования</span>
-                            </div>
-                        </div>
+                    cardsHtml += '<div class="route-grid">';
+                    cardsHtml += '<div><div class="time-big">' + item.dep + '</div><div class="airport-meta"><span class="airport-code">' + item.codeFrom + '</span> ' + item.termFrom + '</div></div>';
+                    cardsHtml += '<div class="arc-box"><div class="dur-label">В пути: ' + item.durText + '</div>';
+                    cardsHtml += '<svg width="100%" height="20" viewBox="0 0 180 20" fill="none"><path d="M6 16 Q 90 2 174 16" stroke="var(--copper)" stroke-width="2" stroke-dasharray="4 3"/><circle cx="6" cy="16" r="3" fill="var(--copper)"/><circle cx="174" cy="16" r="3" fill="var(--copper)"/></svg>';
+                    cardsHtml += '<div class="direct-label">' + stopsText + '</div></div>';
+                    cardsHtml += '<div style="text-align:right;"><div class="time-big">' + item.arr + '</div><div class="airport-meta"><span class="airport-code">' + item.codeTo + '</span> ' + item.termTo + '</div></div>';
+                    cardsHtml += '</div>';
 
-                        <div class="ticket-buy-col">
-                            <div class="price-main">${item.price.toLocaleString("ru-RU")} ₽</div>
-                            <span class="tariff-sub">${item.buyUrl ? "Официальный партнёр" : "Базовый тариф"}</span>
-                            <button class="btn btn-primary btn-sm" style="width:100%;" onclick='openBooking(${JSON.stringify(item)})'>${item.buyUrl ? "Купить билет ↗" : "Выбрать билет"}</button>
-                        </div>
-                    </div>
-                `).join("");
+                    cardsHtml += '<div class="ticket-meta-footer"><span>🧳 ' + item.baggageText + '</span><span>🌍 Международный стандарт бронирования</span></div></div>';
+                    cardsHtml += '<div class="ticket-buy-col"><div class="price-main">' + item.price.toLocaleString("ru-RU") + ' ₽</div>';
+                    cardsHtml += '<span class="tariff-sub">' + subText + '</span>';
+                    cardsHtml += '<button class="btn btn-primary btn-sm" style="width:100%;" onclick="openBookingByIndex(' + i + ')">' + btnText + '</button></div></div>';
+                }
             }
+            container.innerHTML = cardsHtml;
         }
 
-        function openBooking(offer) {
+        function openBookingByIndex(index) {
+            const offer = currentOffersList[index];
+            if (!offer) return;
+
             if (offer.buyUrl) {
                 window.open(offer.buyUrl, "_blank");
                 showToast("Открываем официальную страницу покупки билета...");
@@ -1053,20 +1031,25 @@
 
             const h = document.createElement("h3");
             h.style.fontSize = "20px";
-            h.textContent = offer.name ? offer.name : `${offer.from} (${offer.codeFrom}) → ${offer.to} (${offer.codeTo})`;
+            h.textContent = offer.name ? offer.name : (offer.from + " (" + offer.codeFrom + ") → " + offer.to + " (" + offer.codeTo + ")");
 
             const sub = document.createElement("p");
-            sub.style.cssText = "font-size:13px; color:var(--text-muted); margin: 4px 0 14px;";
+            sub.style.fontSize = "13px";
+            sub.style.color = "var(--text-muted)";
+            sub.style.margin = "4px 0 14px";
             sub.textContent = offer.name
-                ? `${offer.room} • ${offer.price.toLocaleString("ru-RU")} ₽ / ночь`
-                : `${offer.carrier} (${offer.id}) • Вылет ${offer.dep} • ${offer.price.toLocaleString("ru-RU")} ₽`;
+                ? (offer.room + " • " + offer.price.toLocaleString("ru-RU") + " ₽ / ночь")
+                : (offer.carrier + " (" + offer.id + ") • Вылет " + offer.dep + " • " + offer.price.toLocaleString("ru-RU") + " ₽");
 
             body.append(h, sub);
 
             if (!offer.name) {
                 const seatLabel = document.createElement("div");
-                seatLabel.style.cssText = "font-size:12px; font-weight:600; color:var(--text-muted); text-align:center;";
-                seatLabel.textContent = `Место в салоне / вагоне: ${state.selectedSeat}`;
+                seatLabel.style.fontSize = "12px";
+                seatLabel.style.fontWeight = "600";
+                seatLabel.style.color = "var(--text-muted)";
+                seatLabel.style.textAlign = "center";
+                seatLabel.textContent = "Место в салоне / вагоне: " + state.selectedSeat;
 
                 const grid = document.createElement("div");
                 grid.className = "seat-grid";
@@ -1077,15 +1060,17 @@
                     const s = seats[idx];
                     const b = document.createElement("button");
                     b.type = "button";
-                    b.className = "seat-btn" + (occupied.includes(s) ? " occupied" : "") + (s === state.selectedSeat ? " selected" : "");
+                    b.className = "seat-btn" + (occupied.indexOf(s) !== -1 ? " occupied" : "") + (s === state.selectedSeat ? " selected" : "");
                     b.textContent = s;
-                    if (!occupied.includes(s)) {
+                    if (occupied.indexOf(s) === -1) {
                         b.onclick = function() {
                             state.selectedSeat = s;
                             const allBtns = grid.querySelectorAll(".seat-btn");
-                            for (let k = 0; k < allBtns.length; k++) allBtns[k].classList.remove("selected");
+                            for (let k = 0; k < allBtns.length; k++) {
+                                allBtns[k].classList.remove("selected");
+                            }
                             b.classList.add("selected");
-                            seatLabel.textContent = `Место в салоне / вагоне: ${s}`;
+                            seatLabel.textContent = "Место в салоне / вагоне: " + s;
                         };
                     }
                     grid.appendChild(b);
@@ -1098,12 +1083,12 @@
                 e.preventDefault();
                 const passenger = document.getElementById("bookPassName").value;
                 const docNum = document.getElementById("bookPassDoc").value;
-                const titleStr = offer.name ? offer.name : `${offer.from} → ${offer.to} (${offer.id}, место ${state.selectedSeat})`;
+                const titleStr = offer.name ? offer.name : (offer.from + " → " + offer.to + " (" + offer.id + ", место " + state.selectedSeat + ")");
                 const priceStr = offer.price.toLocaleString("ru-RU") + " ₽";
                 const userEmail = state.user ? state.user.email : "guest@devarat.ru";
 
                 try {
-                    const res = await fetch(`${API_URL}/book`, {
+                    const res = await fetch(API_URL + "/book", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
@@ -1122,7 +1107,7 @@
                         passenger: passenger,
                         price: priceStr
                     });
-                    showToast(`✅ Билет ${data.code} сохранён в базу данных сервера!`);
+                    showToast("Билет " + data.code + " сохранён в базу данных!");
                 } catch (err) {
                     state.bookings.unshift({
                         code: "DVR-" + Math.floor(100000 + Math.random() * 900000),
@@ -1131,7 +1116,7 @@
                         passenger: passenger,
                         price: priceStr
                     });
-                    showToast("✅ Билет оформлен (локальный режим)");
+                    showToast("Билет оформлен (локальный режим)");
                 }
 
                 localStorage.setItem("devarat_travel_bookings", JSON.stringify(state.bookings));
@@ -1159,8 +1144,9 @@
             const btn = document.createElement("button");
             btn.type = "submit";
             btn.className = "btn btn-primary";
-            btn.style.cssText = "width:100%; margin-top:6px;";
-            btn.textContent = `Оформить билет за ${offer.price.toLocaleString("ru-RU")} ₽`;
+            btn.style.width = "100%";
+            btn.style.marginTop = "6px";
+            btn.textContent = "Оформить билет за " + offer.price.toLocaleString("ru-RU") + " ₽";
             form.appendChild(btn);
 
             body.appendChild(form);
@@ -1170,9 +1156,9 @@
         function renderAuthButton() {
             const area = document.getElementById("authArea");
             if (state.user) {
-                area.innerHTML = `<button class="btn btn-primary btn-sm" onclick="openAuthModal('profile')">👤 ${state.user.name}</button>`;
+                area.innerHTML = '<button class="btn btn-primary btn-sm" onclick="openAuthModal(\'profile\')">👤 ' + state.user.name + '</button>';
             } else {
-                area.innerHTML = `<button class="btn btn-primary btn-sm" onclick="openAuthModal('login')">Войти</button>`;
+                area.innerHTML = '<button class="btn btn-primary btn-sm" onclick="openAuthModal(\'login\')">Войти</button>';
             }
         }
 
@@ -1182,7 +1168,7 @@
 
             if (mode === "profile" && state.user) {
                 try {
-                    const resp = await fetch(`${API_URL}/bookings/${encodeURIComponent(state.user.email)}`);
+                    const resp = await fetch(API_URL + "/bookings/" + encodeURIComponent(state.user.email));
                     if (resp.ok) {
                         state.bookings = await resp.json();
                         localStorage.setItem("devarat_travel_bookings", JSON.stringify(state.bookings));
@@ -1193,29 +1179,43 @@
                 h.textContent = state.user.name;
 
                 const p = document.createElement("p");
-                p.style.cssText = "font-size:13px; color:var(--text-muted); margin-bottom:16px;";
+                p.style.fontSize = "13px";
+                p.style.color = "var(--text-muted)";
+                p.style.marginBottom = "16px";
                 p.textContent = state.user.email + " • Подключено к БД";
 
                 const subH = document.createElement("h4");
-                subH.style.cssText = "font-size:14px; margin-bottom:10px;";
+                subH.style.fontSize = "14px";
+                subH.style.marginBottom = "10px";
                 subH.textContent = "Мои поездки и маршрут-квитанции (" + state.bookings.length + ")";
 
                 const listBox = document.createElement("div");
-                listBox.style.cssText = "max-height:220px; overflow-y:auto; margin-bottom:16px;";
+                listBox.style.maxHeight = "220px";
+                listBox.style.overflowY = "auto";
+                listBox.style.marginBottom = "16px";
 
                 if (state.bookings.length === 0) {
                     const empty = document.createElement("p");
-                    empty.style.cssText = "font-size:13px; color:var(--text-muted);";
+                    empty.style.fontSize = "13px";
+                    empty.style.color = "var(--text-muted)";
                     empty.textContent = "У вас пока нет оформленных билетов.";
                     listBox.appendChild(empty);
                 } else {
                     for (let i = 0; i < state.bookings.length; i++) {
                         const b = state.bookings[i];
                         const card = document.createElement("div");
-                        card.style.cssText = "background:var(--bg-subtle); padding:12px; border-radius:12px; border:1px solid var(--border); margin-bottom:8px; font-size:13px;";
+                        card.style.background = "var(--bg-subtle)";
+                        card.style.padding = "12px";
+                        card.style.borderRadius = "12px";
+                        card.style.border = "1px solid var(--border)";
+                        card.style.marginBottom = "8px";
+                        card.style.fontSize = "13px";
 
                         const top = document.createElement("div");
-                        top.style.cssText = "display:flex; justify-content:space-between; color:var(--copper); font-weight:700;";
+                        top.style.display = "flex";
+                        top.style.justifyContent = "space-between";
+                        top.style.color = "var(--copper)";
+                        top.style.fontWeight = "700";
 
                         const cSpan = document.createElement("span");
                         cSpan.textContent = "Бронь " + b.code;
@@ -1225,42 +1225,6 @@
                         top.append(cSpan, pSpan);
 
                         const tDiv = document.createElement("div");
-                        tDiv.style.cssText = "margin:4px 0; font-weight:600;";
-                        tDiv.textContent = b.title;
-
-                        const mDiv = document.createElement("div");
-                        mDiv.style.cssText = "font-size:11px; color:var(--text-muted);";
-                        mDiv.textContent = "Пассажир: " + b.passenger + " • " + b.date;
-
-                        card.append(top, tDiv, mDiv);
-                        listBox.appendChild(card);
-                    }
-                }
-
-                const outBtn = document.createElement("button");
-                outBtn.className = "btn btn-outline";
-                outBtn.style.cssText = "width:100%; border-color:var(--danger); color:var(--danger);";
-                outBtn.textContent = "Выйти из аккаунта";
-                outBtn.onclick = function() {
-                    state.user = null;
-                    localStorage.removeItem("devarat_travel_user");
-                    closeModals();
-                    renderAuthButton();
-                    showToast("Вы вышли из аккаунта");
-                };
-
-                body.append(h, p, subH, listBox, outBtn);
-            } else {
-                const isLogin = mode === "login";
-                const h = document.createElement("h3");
-                h.textContent = isLogin ? "Вход в devarat Travel" : "Регистрация в devarat";
-
-                const p = document.createElement("p");
-                p.style.cssText = "font-size:13px; color:var(--text-muted); margin-bottom:16px;";
-                p.textContent = "Данные аккаунта сохраняются в базе данных сервера";
-
-                const form = document.createElement("form");
-                form.onsubmit = async function(e) {
-                    e.preventDefault();
-                    const email = document.getElementById("authEmail").value;
-                    const password = document
+                        tDiv.style.margin = "4px 0";
+                        tDiv.style.fontWeight = "600";
+                        tDiv.textContent = b.
