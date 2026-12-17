@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import sqlite3
@@ -7,6 +8,9 @@ import random
 from datetime import datetime
 
 app = FastAPI(title="devarat Global Travel API")
+@app.get("/")
+def serve_homepage():
+    return FileResponse("index.html")
 
 app.add_middleware(
     CORSMiddleware,
@@ -115,7 +119,7 @@ import os
 
 # Вставьте ваш API ключ (0b29de...) вместо текста ниже:
 TRAVELPAYOUTS_TOKEN = os.getenv("TRAVELPAYOUTS_TOKEN", "0b29de16bc497816e12d5cbf9a99ebe2")
-PARTNER_MARKER = "624231"
+PARTNER_MARKER = "824231"
 
 CITY_FALLBACK = {
     "москва": ("MOW", "Россия"),
@@ -186,7 +190,7 @@ def search_global_flights(origin_city: str, destination_city: str, depart_date: 
 
     if TRAVELPAYOUTS_TOKEN and TRAVELPAYOUTS_TOKEN != "ВАШ_ТОКЕН_TRAVELPAYOUTS":
         try:
-            api_url = "https://api." + "travelpayouts.com"
+            api_url = "https://api." + "travelpayouts.com" + "/aviasales/v3/" + "prices_for_dates"
             params = {
                 "origin": orig["code"],
                 "destination": dest["code"],
