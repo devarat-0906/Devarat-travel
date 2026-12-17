@@ -5,12 +5,10 @@ from pydantic import BaseModel
 import sqlite3
 import requests
 import random
+import os
 from datetime import datetime
 
 app = FastAPI(title="devarat Global Travel API")
-@app.get("/")
-def serve_homepage():
-    return FileResponse("index.html")
 
 app.add_middleware(
     CORSMiddleware,
@@ -19,8 +17,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Вставьте сюда бесплатный токен из личного кабинета Travelpayouts.com
-TRAVELPAYOUTS_TOKEN = "0b29de16bc497816e12d5cbf9a99ebe2"
+TRAVELPAYOUTS_TOKEN = os.getenv("TRAVELPAYOUTS_TOKEN", "0b29de16bc497816e12d5cbf9a99ebe2")
+PARTNER_MARKER = "824231"
+
+@app.get("/")
+def serve_homepage():
+    return FileResponse("index.html")
 
 # ================= БАЗА ДАННЫХ (SQLITE) =================
 def init_db():
@@ -115,12 +117,6 @@ def get_user_bookings(user_email: str):
     return [{"code": r[0], "title": r[1], "passenger": r[2], "price": r[3], "date": r[4]} for r in rows]
 
 # ================= ОПРЕДЕЛЕНИЕ IATA-КОДА ЛЮБОГО ГОРОДА МИРА =================
-import os
-
-# Вставьте ваш API ключ (0b29de...) вместо текста ниже:
-TRAVELPAYOUTS_TOKEN = os.getenv("TRAVELPAYOUTS_TOKEN", "0b29de16bc497816e12d5cbf9a99ebe2")
-PARTNER_MARKER = "824231"
-
 CITY_FALLBACK = {
     "москва": ("MOW", "Россия"),
     "санкт-петербург": ("LED", "Россия"),
@@ -169,78 +165,69 @@ def resolve_iata(city_name: str) -> dict:
         pass
     return {"code": "MOW", "name": city_name, "country": ""}
 
-@app.get("/api/places")
-def autocomplete_places(term: str):
-    try:
-        places_url = "https://autocomplete." + "travelpayouts.com"
-        resp = requests.get(
-            places_url,
-            params={"term": term, "locale": "ru", "types[]": "city"},
-            headers={"User-Agent": "Mozilla/5.0"},
-            timeout=5
-        )
-        return resp.json()[:7]
-    except Exception:
-        return []
-
+# ================= ГЛОБАЛЬНЫЙ ПОИСК РЕАЛЬНЫХ АВИАБИЛЕТОВ =================
 @app.get("/api/flights")
 def search_global_flights(origin_city: str, destination_city: str, depart_date: str):
     orig = resolve_iata(origin_city)
     dest = resolve_iata(destination_city)
+    api_error = ""
 
-    if TRAVELPAYOUTS_TOKEN and TRAVELPAYOUTS_TOKEN != "ВАШ_ТОКЕН_TRAVELPAYOUTS":
-        try:
-            api_url = "https://api." + "travelpayouts.com" + "/aviasales/v3/" + "prices_for_dates"
-            params = {
-                "origin": orig["code"],
-                "destination": dest["code"],
-                "departure_at": depart_date,
-                "currency": "rub",
-                "sorting": "price",
-                "limit": 15,
-                "token": TRAVELPAYOUTS_TOKEN.strip()
-            }
-            r = requests.get(api_url, params=params, timeout=10).json()
-            if r.get("success") and r.get("data"):
-                results = []
-                for idx, f in enumerate(r["data"]):
-                    dep_dt = f.get("departure_at", "")
-                    dep_time = dep_dt[11:16] if len(dep_dt) >= 16 else "10:00"
-                    dur_min = f.get("duration", 240)
-                    hours, mins = divmod(dur_min, 60)
-                    airline = f.get("airline", "IATA")
-                    flight_num = f"{airline}-{f.get('flight_number', 100 + idx)}"
-                    transfers = f.get("transfers", 0)
-                    raw_link = f.get("link", "")
-                    buy_url = f"https://aviasales.ru{raw_link}&marker={PARTNER_MARKER}" if raw_link else ""
+    try:
+        api_url = "https://api." + "travelpayouts.com" + "/aviasales/v3/" + "prices_for_dates"
+        params = {
+            "origin": orig["code"],
+            "destination": dest["code"],
+            "departure_at": depart_date[:7],
+            "currency": "rub",
+            "sorting": "price",
+            "limit": 15,
+            "token": TRAVELPAYOUTS_TOKEN.strip()
+        }
+        r = requests.get(api_url, params=params, timeout=10).json()
 
-                    results.append({
-                        "id": flight_num,
-                        "logo": airline,
-                        "carrier": f"Авиакомпания {airline}",
-                        "aircraft": "Регулярный рейс",
-                        "badge": "Реальный тариф API" if idx > 0 else "Самый дешёвый (Live)",
-                        "dep": dep_time,
-                        "arr": "По расписанию",
-                        "durMin": dur_min,
-                        "durText": f"{hours} ч {mins} мин",
-                        "stops": transfers,
-                        "baggage": True,
-                        "baggageText": "Ручная кладь 10 кг • Багаж по тарифу",
-                        "price": int(f.get("price", 15000)),
-                        "from": orig["name"],
-                        "to": dest["name"],
-                        "codeFrom": f.get("origin_airport", orig["code"]),
-                        "termFrom": orig["country"],
-                        "codeTo": f.get("destination_airport", dest["code"]),
-                        "termTo": dest["country"],
-                        "buyUrl": buy_url
-                    })
-                return {"mode": "live", "origin": orig, "destination": dest, "flights": results}
-        except Exception as e:
-            print("Ошибка запроса к Travelpayouts:", e)
+        if r.get("success") and r.get("data"):
+            results = []
+            for idx, f in enumerate(r["data"]):
+                dep_dt = f.get("departure_at", "")
+                dep_time = dep_dt[11:16] if len(dep_dt) >= 16 else "10:00"
+                dep_day = dep_dt[:10] if len(dep_dt) >= 10 else depart_date
+                dur_min = f.get("duration", 240)
+                hours, mins = divmod(dur_min, 60)
+                airline = f.get("airline", "IATA")
+                flight_num = f"{airline}-{f.get('flight_number', 100 + idx)}"
+                transfers = f.get("transfers", 0)
+                raw_link = f.get("link", "")
+                buy_url = ("https://www." + "aviasales.ru" + raw_link + "&marker=" + PARTNER_MARKER) if raw_link else ""
 
-    # Резервный блок (если по выбранной дате нет кэша в API)
+                results.append({
+                    "id": flight_num,
+                    "logo": airline,
+                    "carrier": f"Авиакомпания {airline} ({dep_day})",
+                    "aircraft": "Регулярный рейс",
+                    "badge": "Реальный тариф API" if idx > 0 else "Самый дешёвый (Live)",
+                    "dep": dep_time,
+                    "arr": "По расписанию",
+                    "durMin": dur_min,
+                    "durText": f"{hours} ч {mins} мин",
+                    "stops": transfers,
+                    "baggage": True,
+                    "baggageText": "Ручная кладь 10 кг • Багаж по тарифу",
+                    "price": int(f.get("price", 15000)),
+                    "from": orig["name"],
+                    "to": dest["name"],
+                    "codeFrom": f.get("origin_airport", orig["code"]),
+                    "termFrom": orig["country"],
+                    "codeTo": f.get("destination_airport", dest["code"]),
+                    "termTo": dest["country"],
+                    "buyUrl": buy_url
+                })
+            return {"mode": "live", "origin": orig, "destination": dest, "flights": results}
+        else:
+            api_error = str(r)
+    except Exception as e:
+        api_error = str(e)
+
+    # Резервный блок
     is_international = orig["country"] != dest["country"]
     if is_international:
         carriers = [
@@ -286,107 +273,4 @@ def search_global_flights(origin_city: str, destination_city: str, depart_date: 
             "buyUrl": ""
         })
 
-    return {"mode": "global_demo", "origin": orig, "destination": dest, "flights": demo_flights}
-
-# ================= ГЛОБАЛЬНЫЙ ПОИСК РЕАЛЬНЫХ АВИАБИЛЕТОВ =================
-@app.get("/api/flights")
-def search_global_flights(origin_city: str, destination_city: str, depart_date: str):
-    orig = resolve_iata(origin_city)
-    dest = resolve_iata(destination_city)
-
-    # 1. Если указан реальный токен Travelpayouts — берем настоящие живые рейсы со всего мира
-    if TRAVELPAYOUTS_TOKEN and TRAVELPAYOUTS_TOKEN != "ВАШ_ТОКЕН_TRAVELPAYOUTS":
-        try:
-            url = "https://travelpayouts.com"
-            params = {
-                "origin": orig["code"],
-                "destination": dest["code"],
-                "departure_at": depart_date,
-                "currency": "rub",
-                "sorting": "price",
-                "limit": 15,
-                "token": TRAVELPAYOUTS_TOKEN
-            }
-            r = requests.get(url, params=params, timeout=10).json()
-            if r.get("success") and r.get("data"):
-                results = []
-                for idx, f in enumerate(r["data"]):
-                    dep_dt = f.get("departure_at", "")
-                    dep_time = dep_dt[11:16] if len(dep_dt) >= 16 else "10:00"
-                    dur_min = f.get("duration", 240)
-                    hours, mins = divmod(dur_min, 60)
-                    airline = f.get("airline", "IATA")
-                    flight_num = f"{airline}-{f.get('flight_number', 100 + idx)}"
-                    transfers = f.get("transfers", 0)
-
-                    results.append({
-                        "id": flight_num,
-                        "logo": airline,
-                        "carrier": f"Авиакомпания {airline}",
-                        "aircraft": "Международный / регулярный рейс",
-                        "badge": "Реальный тариф API" if idx > 0 else "Самый дешёвый (Live)",
-                        "dep": dep_time,
-                        "arr": "По расписанию",
-                        "durMin": dur_min,
-                        "durText": f"{hours} ч {mins} мин",
-                        "stops": transfers,
-                        "baggage": True,
-                        "baggageText": "Ручная кладь 10 кг • Багаж по тарифу",
-                        "price": int(f.get("price", 15000)),
-                        "from": orig["name"],
-                        "to": dest["name"],
-                        "codeFrom": f.get("origin_airport", orig["code"]),
-                        "termFrom": orig["country"],
-                        "codeTo": f.get("destination_airport", dest["code"]),
-                        "termTo": dest["country"]
-                    })
-                return {"mode": "live", "origin": orig, "destination": dest, "flights": results}
-        except Exception as e:
-            print("Ошибка запроса к Travelpayouts:", e)
-
-    # 2. Резервный генератор международных и внутренних рейсов для любого города мира
-    is_international = orig["country"] != dest["country"]
-    if is_international:
-        carriers = [
-            ("TK", "Turkish Airlines", "Boeing 777-300ER", 34500, 1),
-            ("EK", "Emirates", "Airbus A380-800", 52900, 1),
-            ("QR", "Qatar Airways", "Boeing 787 Dreamliner", 48200, 1),
-            ("SU", "Аэрофлот", "Airbus A330-300", 39800, 0),
-            ("JU", "Air Serbia", "Airbus A320", 31900, 1)
-        ]
-    else:
-        carriers = [
-            ("SU", "Аэрофлот", "Airbus A321neo", 7850, 0),
-            ("DP", "Победа", "Boeing 737-800", 4890, 0),
-            ("S7", "S7 Airlines", "Airbus A320", 8290, 0),
-            ("U6", "Уральские авиалинии", "Airbus A321", 5640, 1)
-        ]
-
-    demo_flights = []
-    times = [("08:40", "13:15", 275), ("14:20", "21:45", 445), ("19:10", "01:30 (+1)", 380), ("23:45", "06:10 (+1)", 385)]
-    for i, (code, name, plane, base_price, stops) in enumerate(carriers):
-        dep, arr, dur = times[i % len(times)]
-        h, m = divmod(dur, 60)
-        demo_flights.append({
-            "id": f"{code}-{random.randint(100, 999)}",
-            "logo": code,
-            "carrier": name,
-            "aircraft": plane,
-            "badge": "Прямой рейс" if stops == 0 else "Стыковочный рейс",
-            "dep": dep,
-            "arr": arr,
-            "durMin": dur,
-            "durText": f"{h} ч {m} мин",
-            "stops": stops,
-            "baggage": code != "DP",
-            "baggageText": "Ручная кладь 10 кг + Багаж 23 кг" if code != "DP" else "Только ручная кладь",
-            "price": base_price + random.randint(-400, 1200),
-            "from": orig["name"],
-            "to": dest["name"],
-            "codeFrom": orig["code"],
-            "termFrom": orig["country"] or orig["name"],
-            "codeTo": dest["code"],
-            "termTo": dest["country"] or dest["name"]
-        })
-
-    return {"mode": "global_demo", "origin": orig, "destination": dest, "flights": demo_flights}
+    return {"mode": "global_demo", "debug_reason": api_error, "origin": orig, "destination": dest, "flights": demo_flights}
