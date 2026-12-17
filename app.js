@@ -1066,4 +1066,145 @@ function drawExploreCards() {
 
     grid.innerHTML = '<div class="card-box" style="grid-column:1/-1; text-align:center;">По выбранному бюджету (' + fmtPrice(state.maxBudgetRub) + ') направлений не найдено.</div>';
 }
+function jumpToRoute(f, t, dt) {
+    state.isMulti = false;
+    document.getElementById("toggleMultiBtn").textContent = "🔀 Сложный маршрут";
+    document.getElementById("fromCity").value = f;
+    document.getElementById("toCity").value = t;
+    if (dt) document.getElementById("dateFrom").value = dt;
+    openPage("search");
+    switchMode("avia");
+}
+
+function renderTripsPage() {
+    const alertBox = document.getElementById("alertsPageContainer");
+    if (state.alerts.length > 0) {
+        let aHtml = '<h3 style="font-size:17px; margin-bottom:10px;">🔔 Отслеживаемые цены (' + state.alerts.length + ')</h3>';
+        for (let i = 0; i < state.alerts.length; i++) {
+            const al = state.alerts[i];
+            aHtml += '<div class="card-box" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">';
+            aHtml += '<div><strong>' + al.route + '</strong><div style="font-size:12px; color:var(--text-muted);">Добавлено: ' + al.date + ' • Текущая: ' + fmtPrice(al.current_price) + '</div></div>';
+            aHtml += '<span class="tag-pill">Цель: до ' + fmtPrice(al.target_price) + '</span></div>';
+        }
+        alertBox.innerHTML = aHtml;
+    } else {
+        alertBox.innerHTML = "";
+    }
+
+    const favBox = document.getElementById("favsPageContainer");
+    if (state.favorites.length > 0) {
+        let fHtml = '<h3 style="font-size:17px; margin-bottom:10px;">❤️ Сохранённые рейсы (' + state.favorites.length + ')</h3>';
+        for (let i = 0; i < state.favorites.length; i++) {
+            const fv = state.favorites[i];
+            fHtml += '<div class="card-box" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">';
+            fHtml += '<div><strong>' + fv.route + '</strong><div style="font-size:12px; color:var(--text-muted);">' + fv.carrier + ' • Вылет ' + fv.dep + '</div></div>';
+            fHtml += '<div style="display:flex; gap:8px; align-items:center;"><strong style="color:var(--copper);">' + fmtPrice(fv.priceRub) + '</strong>';
+            if (fv.buyUrl) {
+                fHtml += '<a href="' + fv.buyUrl + '" target="_blank" class="btn btn-primary btn-sm">Купить ↗</a>';
+            }
+            fHtml += '</div></div>';
+        }
+        favBox.innerHTML = fHtml;
+    } else {
+        favBox.innerHTML = "";
+    }
+
+    const box = document.getElementById("tripsPageContainer");
+    if (state.bookings.length === 0) {
+        box.innerHTML = '<div class="card-box" style="text-align:center; padding:36px;">У вас пока нет оформленных билетов.<br><button class="btn btn-primary btn-sm" style="margin-top:12px;" onclick="openPage(\'search\')">Найти билеты</button></div>';
+        return;
+    }
+    let html = '<h3 style="font-size:17px; margin-bottom:10px;">🎫 Оформленные маршрут-квитанции</h3>';
+    for (let i = 0; i < state.bookings.length; i++) {
+        const b = state.bookings[i];
+        html += '<div class="card-box" style="margin-bottom:12px;">';
+        html += '<div style="display:flex; justify-content:space-between; color:var(--copper); font-weight:700; font-size:13px;"><span>Бронь ' + b.code + '</span><span>' + b.price + '</span></div>';
+        html += '<div style="font-size:16px; font-weight:700; margin:6px 0;">' + b.title + '</div>';
+        html += '<div style="font-size:12px; color:var(--text-muted);">Пассажир: ' + b.passenger + ' • Оформлено: ' + b.date + '</div></div>';
+    }
+    box.innerHTML = html;
+}
+
+function renderAuthBtn() {
+    const area = document.getElementById("authArea");
+    if (!area) return;
+    if (state.user) {
+        area.innerHTML = '<button class="btn btn-primary btn-sm" onclick="openAuth(\'profile\')">👤 ' + state.user.name + '</button>';
+    } else {
+        area.innerHTML = '<button class="btn btn-primary btn-sm" onclick="openAuth(\'login\')">Войти</button>';
+    }
+}
+
+function openAuth(mode) {
+    const body = document.getElementById("authBody");
+    body.innerHTML = "";
+    if (mode === "profile" && state.user) {
+        const h = document.createElement("h3"); h.textContent = state.user.name;
+        const p = document.createElement("p"); p.style.fontSize = "13px"; p.style.color = "var(--text-muted)"; p.style.marginBottom = "16px"; p.textContent = state.user.email;
+        const bTrips = document.createElement("button"); bTrips.className = "btn btn-outline"; bTrips.style.width = "100%"; bTrips.style.marginBottom = "10px"; bTrips.textContent = "Открыть мои билеты, подписки и закладки";
+        bTrips.onclick = function() { closeModals(); openPage("trips"); };
+        const bOut = document.createElement("button"); bOut.className = "btn btn-outline"; bOut.style.width = "100%"; bOut.style.color = "var(--danger)"; bOut.textContent = "Выйти";
+        bOut.onclick = function() { state.user = null; localStorage.removeItem("devarat_travel_user"); closeModals(); renderAuthBtn(); showToast("Вы вышли"); };
+        body.append(h, p, bTrips, bOut);
+    } else {
+        const isLog = mode === "login";
+        const h = document.createElement("h3"); h.textContent = isLog ? "Вход в devavia" : "Регистрация в devavia";
+        const form = document.createElement("form");
+        form.style.marginTop = "14px";
+        form.onsubmit = async function(e) {
+            e.preventDefault();
+            const em = document.getElementById("aEmail").value;
+            const pw = document.getElementById("aPass").value;
+            const nmEl = document.getElementById("aName");
+            const nm = nmEl ? nmEl.value : em.split("@")[0];
+            try {
+                const res = await fetch(API_URL + (isLog ? "/login" : "/register"), {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name: nm, email: em, password: pw })
+                });
+                const d = await res.json();
+                if (!res.ok) { showToast(d.detail || "Ошибка"); return; }
+                state.user = { name: d.name, email: d.email };
+            } catch (err) {
+                state.user = { name: nm, email: em };
+            }
+            localStorage.setItem("devarat_travel_user", JSON.stringify(state.user));
+            closeModals();
+            renderAuthBtn();
+            showToast("Добро пожаловать, " + state.user.name + "!");
+        };
+
+        function addF(lbl, id, type, ph) {
+            const g = document.createElement("div"); g.className = "form-group";
+            const l = document.createElement("label"); l.textContent = lbl;
+            const i = document.createElement("input"); i.id = id; i.type = type; i.required = true; i.placeholder = ph;
+            g.append(l, i); form.appendChild(g);
+        }
+        if (!isLog) addF("Ваше ФИО", "aName", "text", "Иван Иванов");
+        addF("Email", "aEmail", "email", "mail@example.com");
+        addF("Пароль", "aPass", "password", "••••••••");
+
+        const sub = document.createElement("button"); sub.type = "submit"; sub.className = "btn btn-primary"; sub.style.width = "100%"; sub.textContent = isLog ? "Войти" : "Создать аккаунт";
+        form.appendChild(sub);
+
+        const sw = document.createElement("p"); sw.style.textAlign = "center"; sw.style.fontSize = "13px"; sw.style.marginTop = "12px";
+        const a = document.createElement("a"); a.href = "#"; a.style.color = "var(--copper)"; a.textContent = isLog ? " Регистрация" : " Войти";
+        a.onclick = function(e) { e.preventDefault(); openAuth(isLog ? "register" : "login"); };
+        sw.append(isLog ? "Нет аккаунта?" : "Есть аккаунт?", a);
+        body.append(h, form, sw);
+    }
+    document.getElementById("authModal").classList.add("open");
+}
+
+function closeModals() {
+    const m = document.querySelectorAll(".modal-backdrop");
+    for (let i = 0; i < m.length; i++) m[i].classList.remove("open");
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initApp);
+} else {
+    initApp();
+}
 
