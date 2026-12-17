@@ -27,6 +27,15 @@ const VISA_RULES_RU = {
     "Лондон": "🛂 Требуется национальная виза Великобритании"
 };
 
+function safeReadStorage(key, fallback) {
+    try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+        return fallback;
+    }
+}
+
 let state = {
     mode: "avia",
     isMulti: false,
@@ -50,15 +59,15 @@ let state = {
         airline: "all",
         airport: "all"
     },
-    user: JSON.parse(localStorage.getItem("devarat_travel_user")) || null,
-    bookings: JSON.parse(localStorage.getItem("devarat_travel_bookings")) || [],
-    favorites: JSON.parse(localStorage.getItem("devavia_favorites")) || [],
-    alerts: JSON.parse(localStorage.getItem("devavia_alerts")) || [],
-    recent: JSON.parse(localStorage.getItem("devavia_recent")) || [
+    user: safeReadStorage("devarat_travel_user", null),
+    bookings: safeReadStorage("devarat_travel_bookings", []),
+    favorites: safeReadStorage("devavia_favorites", []),
+    alerts: safeReadStorage("devavia_alerts", []),
+    recent: safeReadStorage("devavia_recent", [
         { from: "Москва", to: "Ереван" },
         { from: "Москва", to: "Стамбул" },
         { from: "Москва", to: "Сочи" }
-    ]
+    ])
 };
 
 const tmr = new Date(Date.now() + 86400000 * 7).toISOString().split("T")[0];
@@ -75,14 +84,20 @@ let isLiveSearch = false;
 let exploreOffersCache = [];
 
 function initApp() {
-    document.getElementById("currSelect").value = state.curr;
+    const currEl = document.getElementById("currSelect");
+    if (currEl) currEl.value = state.curr;
     if (state.dark) {
         document.documentElement.setAttribute("data-theme", "dark");
-        document.getElementById("themeBtn").textContent = "☀️";
+        const tb = document.getElementById("themeBtn");
+        if (tb) tb.textContent = "☀️";
     }
-    document.getElementById("dateFrom").value = tmr;
-    document.getElementById("checkInDate").value = tmr;
-    document.getElementById("checkOutDate").value = new Date(Date.now() + 86400000 * 14).toISOString().split("T")[0];
+    const d1 = document.getElementById("dateFrom");
+    const c1 = document.getElementById("checkInDate");
+    const c2 = document.getElementById("checkOutDate");
+    if (d1) d1.value = tmr;
+    if (c1) c1.value = tmr;
+    if (c2) c2.value = new Date(Date.now() + 86400000 * 14).toISOString().split("T")[0];
+
     renderAuthBtn();
     drawRecentBar();
     renderExplore();
@@ -225,6 +240,7 @@ function saveRecentSearch(from, to) {
 
 function drawRecentBar() {
     const bar = document.getElementById("recentSearchesBar");
+    if (!bar) return;
     if (!state.recent || state.recent.length === 0) { bar.innerHTML = ""; return; }
     let html = '<span>Недавние:</span>';
     for (let i = 0; i < state.recent.length; i++) {
@@ -312,6 +328,7 @@ function changeCurrency(newCurr) {
 
 function showToast(msg) {
     const t = document.getElementById("toast");
+    if (!t) return;
     t.textContent = msg;
     t.classList.add("show");
     setTimeout(function() { t.classList.remove("show"); }, 3000);
@@ -376,6 +393,7 @@ function setSort(s) {
 
 function renderLiveCalFromOffers() {
     const box = document.getElementById("calBox");
+    if (!box) return;
     if (state.mode !== "avia" || state.isMulti || rawOffers.length === 0) {
         box.style.display = "none";
         return;
@@ -424,6 +442,7 @@ function filterByCalDay(dIso) {
 
 function buildSidebarFilters() {
     const box = document.getElementById("dynamicFilters");
+    if (!box) return;
     if (state.mode === "hotel") {
         box.innerHTML = '<label class="toggle-row"><span>Завтрак включён</span><label class="switch-ui"><input type="checkbox" ' + (state.filters.food ? "checked" : "") + ' onchange="state.filters.food=this.checked; applyFiltersAndDraw()"><span class="switch-slider"></span></label></label>' +
             '<label class="toggle-row"><span>Бесплатная отмена</span><label class="switch-ui"><input type="checkbox" ' + (state.filters.cancel ? "checked" : "") + ' onchange="state.filters.cancel=this.checked; applyFiltersAndDraw()"><span class="switch-slider"></span></label></label>';
@@ -695,32 +714,22 @@ function applyFiltersAndDraw() {
 
             html += '<div class="avs-card-wrap">' + ribbonHtml;
             html += '<div class="avs-card" onclick="bookItem(' + i + ')">';
-            html += '<div class="avs-top">';
-            html += '<div>';
+            html += '<div class="avs-top"><div>';
             html += '<div class="avs-price">' + fmtPrice(finalRub) + '</div>';
             html += '<div class="avs-scarcity">Осталось ' + seatsLeft + ' билета по этой цене</div>';
             html += '<div class="avs-bag-line">' + bagSubLine + '</div>';
-            html += '</div>';
-            html += '<div class="avs-actions">';
+            html += '</div><div class="avs-actions">';
             html += '<span style="font-size:12px; font-weight:700; color:var(--text-muted); margin-right:4px;">' + cleanAirline + '</span>';
             html += '<button class="icon-circle-btn" onclick="toggleFavorite(' + i + ', event)" title="В избранное">' + heartIcon + '</button>';
             html += '<button class="icon-circle-btn" onclick="shareFlight(' + i + ', event)" title="Поделиться">📤</button>';
             html += '</div></div>';
             html += '<div class="avs-bottom">';
             html += '<div class="carrier-logo" title="' + cleanAirline + '">' + it.logo + '</div>';
-            html += '<div>';
-            html += '<div class="avs-time">' + it.dep + '</div>';
-            html += '<div class="avs-city-date">' + it.from + (prettyDate ? '<br>' + prettyDate : '') + '</div>';
-            html += '</div>';
-            html += '<div class="avs-path-col">';
-            html += '<div class="avs-path-top"><span>🛫</span><span>' + it.durText + ' в пути, ' + stopsLabel + '</span><span>🛬</span></div>';
+            html += '<div><div class="avs-time">' + it.dep + '</div><div class="avs-city-date">' + it.from + (prettyDate ? '<br>' + prettyDate : '') + '</div></div>';
+            html += '<div class="avs-path-col"><div class="avs-path-top"><span>🛫</span><span>' + it.durText + ' в пути, ' + stopsLabel + '</span><span>🛬</span></div>';
             html += '<div class="avs-line"><div class="avs-line-fill"></div></div>';
-            html += '<div class="avs-path-codes"><span>' + it.codeFrom + '</span><span>' + it.codeTo + '</span></div>';
-            html += '</div>';
-            html += '<div style="text-align:right;">';
-            html += '<div class="avs-time">' + it.arr + '</div>';
-            html += '<div class="avs-city-date">' + it.to + (prettyDate ? '<br>' + prettyDate : '') + '</div>';
-            html += '</div>';
+            html += '<div class="avs-path-codes"><span>' + it.codeFrom + '</span><span>' + it.codeTo + '</span></div></div>';
+            html += '<div style="text-align:right;"><div class="avs-time">' + it.arr + '</div><div class="avs-city-date">' + it.to + (prettyDate ? '<br>' + prettyDate : '') + '</div></div>';
             html += '</div>' + extraNote + '</div></div>';
         }
     }
@@ -756,42 +765,29 @@ function bookItem(idx) {
         const isBiz = state.cabin === "biz";
         const visaRule = VISA_RULES_RU[offer.to] || "";
 
-        let html = '<div class="fd-topbar">';
-        html += '<div style="display:flex; gap:8px; align-items:center;">';
+        let html = '<div class="fd-topbar"><div style="display:flex; gap:8px; align-items:center;">';
         html += '<button class="btn btn-outline btn-sm" onclick="toggleFavorite(' + idx + ', event)">' + (isFav(offer) ? '❤️ В избранном' : '🤍 Добавить в избранное') + '</button>';
         html += '<button class="btn btn-outline btn-sm" onclick="shareFlight(' + idx + ', event)">📤 Поделиться</button>';
         html += '</div></div>';
 
-        html += '<div class="fd-grid">';
-        html += '<div>';
-        html += '<div class="fd-card">';
-        html += '<h3 style="font-size:17px; margin-bottom:10px;">Условия тарифа (' + (isBiz ? 'Бизнес-класс' : 'Эконом') + ' • ' + state.pax + ' пасс.)</h3>';
+        html += '<div class="fd-grid"><div>';
+        html += '<div class="fd-card"><h3 style="font-size:17px; margin-bottom:10px;">Условия тарифа (' + (isBiz ? 'Бизнес-класс' : 'Эконом') + ' • ' + state.pax + ' пасс.)</h3>';
         html += '<div style="font-size:13px; display:flex; flex-direction:column; gap:7px;">';
         html += '<div><span style="color:var(--success); font-weight:700;">✓</span> ' + (isBiz ? 'Ручная кладь 2 шт. до 15 кг + Бизнес-зал' : 'Ручная кладь 1 шт. (до 10 кг, 40×30×20 см)') + '</div>';
         html += '<div id="fdBagStatus">' + (isBiz ? '<span style="color:var(--success); font-weight:700;">✓</span> Багаж 2 места до 32 кг включён' : '<span style="color:var(--text-muted);">✕</span> Багаж не включён (можно добавить справа)') + '</div>';
         html += '<div><span style="color:var(--success); font-weight:700;">✓</span> ' + (isBiz ? 'Бесплатный обмен и возврат билета' : 'Обмен и возврат по правилам авиакомпании') + '</div>';
         html += '</div>' + (visaRule ? ('<div class="visa-banner">' + visaRule + '</div>') : '') + '</div>';
 
-        html += '<div class="fd-card">';
-        html += '<div style="font-size:18px; font-weight:800; margin-bottom:2px;">' + offer.from + ' — ' + offer.to + '</div>';
+        html += '<div class="fd-card"><div style="font-size:18px; font-weight:800; margin-bottom:2px;">' + offer.from + ' — ' + offer.to + '</div>';
         html += '<div style="font-size:12px; color:var(--text-muted); margin-bottom:14px;">' + offer.durText + ' в пути • ' + (offer.stops === 0 ? 'Прямой рейс' : '1 пересадка') + '</div>';
-
         html += '<div style="display:flex; align-items:center; justify-content:space-between; background:var(--bg-subtle); padding:10px 12px; border-radius:12px; border:1px solid var(--border);">';
-        html += '<div style="display:flex; align-items:center; gap:10px;">';
-        html += '<div class="carrier-logo" style="width:38px; height:38px; font-size:13px;">' + offer.logo + '</div>';
-        html += '<div><div style="font-size:11px; color:var(--text-muted);">Авиакомпания</div><div style="font-weight:800; font-size:15px;">' + cleanAirline + '</div></div>';
-        html += '</div>';
-        html += '<span class="tag-pill">Рейс ' + offer.id + '</span>';
-        html += '</div>';
+        html += '<div style="display:flex; align-items:center; gap:10px;"><div class="carrier-logo" style="width:38px; height:38px; font-size:13px;">' + offer.logo + '</div>';
+        html += '<div><div style="font-size:11px; color:var(--text-muted);">Авиакомпания</div><div style="font-weight:800; font-size:15px;">' + cleanAirline + '</div></div></div>';
+        html += '<span class="tag-pill">Рейс ' + offer.id + '</span></div>';
 
         html += '<div class="fd-timeline">';
-        html += '<div class="fd-point"><div class="fd-dot"></div>';
-        html += '<div style="display:flex; gap:14px;"><div><strong style="font-size:16px;">' + offer.dep + '</strong><div style="font-size:11px; color:var(--text-muted);">' + datePart + '</div></div>';
-        html += '<div><strong style="font-size:14px;">' + offer.from + '</strong><div style="font-size:12px; color:var(--text-muted);">Аэропорт вылета (' + offer.codeFrom + ')</div></div></div></div>';
-
-        html += '<div class="fd-point"><div class="fd-dot"></div>';
-        html += '<div style="display:flex; gap:14px;"><div><strong style="font-size:16px;">' + offer.arr + '</strong><div style="font-size:11px; color:var(--text-muted);">' + datePart + '</div></div>';
-        html += '<div><strong style="font-size:14px;">' + offer.to + '</strong><div style="font-size:12px; color:var(--text-muted);">Аэропорт прилёта (' + offer.codeTo + ')</div></div></div></div>';
+        html += '<div class="fd-point"><div class="fd-dot"></div><div style="display:flex; gap:14px;"><div><strong style="font-size:16px;">' + offer.dep + '</strong><div style="font-size:11px; color:var(--text-muted);">' + datePart + '</div></div><div><strong style="font-size:14px;">' + offer.from + '</strong><div style="font-size:12px; color:var(--text-muted);">Аэропорт вылета (' + offer.codeFrom + ')</div></div></div></div>';
+        html += '<div class="fd-point"><div class="fd-dot"></div><div style="display:flex; gap:14px;"><div><strong style="font-size:16px;">' + offer.arr + '</strong><div style="font-size:11px; color:var(--text-muted);">' + datePart + '</div></div><div><strong style="font-size:14px;">' + offer.to + '</strong><div style="font-size:12px; color:var(--text-muted);">Аэропорт прилёта (' + offer.codeTo + ')</div></div></div></div>';
         html += '</div>';
 
         if (offer.aircraft && offer.aircraft.indexOf("Обратно:") !== -1) {
@@ -801,25 +797,16 @@ function bookItem(idx) {
 
         html += '<div>';
         if (!isBiz) {
-            html += '<label class="fd-bag-toggle">';
-            html += '<div><div style="font-size:13px; font-weight:700;">Добавить багаж 23 кг</div><div style="font-size:12px; color:var(--copper); font-weight:600;">+' + fmtPrice(bagExtraRub) + '</div></div>';
-            html += '<input type="checkbox" onchange="toggleDetailBag(this.checked, ' + baseTotalRub + ', ' + bagExtraRub + ')">';
-            html += '</label>';
+            html += '<label class="fd-bag-toggle"><div><div style="font-size:13px; font-weight:700;">Добавить багаж 23 кг</div><div style="font-size:12px; color:var(--copper); font-weight:600;">+' + fmtPrice(bagExtraRub) + '</div></div>';
+            html += '<input type="checkbox" onchange="toggleDetailBag(this.checked, ' + baseTotalRub + ', ' + bagExtraRub + ')"></label>';
         }
-
-        html += '<div class="fd-card" style="text-align:center;">';
-        html += '<div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Итого за ' + state.pax + ' пасс.</div>';
+        html += '<div class="fd-card" style="text-align:center;"><div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Итого за ' + state.pax + ' пасс.</div>';
         html += '<div id="fdFinalPrice" style="font-size:28px; font-weight:800; margin-bottom:14px;">' + fmtPrice(baseTotalRub) + '</div>';
         html += '<button class="btn btn-primary" style="width:100%; font-size:15px; padding:13px;" onclick="proceedPartnerBuy(' + idx + ')">Купить билет ↗</button>';
-        html += '<div style="font-size:11px; color:var(--text-muted); margin-top:10px;">Официальный партнёр devavia • Без скрытых комиссий</div>';
-        html += '</div>';
+        html += '<div style="font-size:11px; color:var(--text-muted); margin-top:10px;">Официальный партнёр devavia • Без скрытых комиссий</div></div>';
+        html += '<div class="fd-card" style="font-size:12px; color:var(--text-muted); line-height:1.4;">🛡️ <strong>Безопасное бронирование:</strong> оплата проходит напрямую на сайте авиакомпании или аккредитованного агентства.</div>';
+        html += '</div></div>';
 
-        html += '<div class="fd-card" style="font-size:12px; color:var(--text-muted); line-height:1.4;">';
-        html += '🛡️ <strong>Безопасное бронирование:</strong> оплата проходит напрямую на сайте авиакомпании или аккредитованного агентства.';
-        html += '</div>';
-        html += '</div>';
-
-        html += '</div>';
         body.innerHTML = html;
         document.getElementById("bookingModal").classList.add("open");
         return;
@@ -937,12 +924,14 @@ function setExploreTag(tag) {
 
 function updateBudgetFilter(rubVal) {
     state.maxBudgetRub = parseInt(rubVal, 10);
-    document.getElementById("budgetValLabel").textContent = fmtPrice(state.maxBudgetRub);
+    const lbl = document.getElementById("budgetValLabel");
+    if (lbl) lbl.textContent = fmtPrice(state.maxBudgetRub);
     drawExploreCards();
 }
 
 async function renderExplore() {
     const grid = document.getElementById("exploreGrid");
+    if (!grid) return;
     const fromCity = document.getElementById("fromCity").value || "Москва";
     document.getElementById("exploreOriginTitle").textContent = fromCity;
     document.getElementById("budgetValLabel").textContent = fmtPrice(state.maxBudgetRub);
@@ -960,6 +949,7 @@ async function renderExplore() {
 
 function drawExploreCards() {
     const grid = document.getElementById("exploreGrid");
+    if (!grid) return;
     const noVisaCountries = ["Турция", "Армения", "Грузия", "Азербайджан", "Узбекистан", "Казахстан", "ОАЭ", "Таиланд", "Сербия", "Россия"];
     const seaCountries = ["Турция", "ОАЭ", "Таиланд", "Россия"];
     const cisCountries = ["Армения", "Грузия", "Азербайджан", "Узбекистан", "Казахстан"];
@@ -1020,5 +1010,5 @@ function renderTripsPage() {
         let fHtml = '<h3 style="font-size:17px; margin-bottom:10px;">❤️ Сохранённые рейсы (' + state.favorites.length + ')</h3>';
         for (let i = 0; i < state.favorites.length; i++) {
             const fv = state.favorites[i];
-            fHtml += '<div class="card-box" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">' +
-                     '<div>
+            fHtml += '<div class="card-box" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">';
+            fHtml += '<div><strong>' + fv.route + '</strong><div style="font-size:1
