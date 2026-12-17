@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -44,7 +45,7 @@
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
         body { background: var(--bg-page); color: var(--text-main); line-height: 1.45; min-height: 100vh; display: flex; flex-direction: column; padding-bottom: 72px; }
         .brand-text { background: var(--gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-        .container { max-width: 1220px; margin: 0 auto; padding: 0 16px; width: 100%; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 16px; width: 100%; }
 
         .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 18px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid transparent; transition: 0.2s; white-space: nowrap; }
         .btn-primary { background: var(--gradient); color: #FFF; box-shadow: 0 4px 14px rgba(200, 122, 69, 0.25); }
@@ -69,16 +70,16 @@
         .page-view { display: none; flex: 1; }
         .page-view.active { display: block; }
 
-        .hero { padding: 30px 0 36px; background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-page) 100%); border-bottom: 1px solid var(--border); }
-        .hero-header { text-align: center; margin-bottom: 18px; }
-        .hero-header h1 { font-size: clamp(23px, 4vw, 40px); font-weight: 800; margin-bottom: 6px; }
+        .hero { padding: 28px 0 34px; background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-page) 100%); border-bottom: 1px solid var(--border); }
+        .hero-header { text-align: center; margin-bottom: 16px; }
+        .hero-header h1 { font-size: clamp(23px, 4vw, 38px); font-weight: 800; margin-bottom: 6px; }
         .hero-header p { color: var(--text-muted); font-size: 14px; }
 
         .search-tabs { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; }
-        .tab-btn { background: var(--bg-subtle); border: 1px solid var(--border); color: var(--text-muted); padding: 9px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .tab-btn { background: var(--bg-subtle); border: 1px solid var(--border); color: var(--text-muted); padding: 8px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
         .tab-btn.active { background: var(--bg-surface); color: var(--copper); border-color: var(--copper); box-shadow: var(--shadow-sm); }
 
-        .search-panel { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 20px; padding: 14px; box-shadow: var(--shadow-md); }
+        .search-panel { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 12px; box-shadow: var(--shadow-md); }
         .search-grid { display: grid; grid-template-columns: 1.2fr auto 1.2fr 0.9fr 0.9fr 1.15fr auto; gap: 8px; }
         .search-grid.hotel-mode { grid-template-columns: 1.8fr 1fr 1fr 1.1fr auto; }
         .field-box { background: var(--bg-subtle); border: 1.5px solid var(--border); border-radius: 12px; padding: 8px 12px; display: flex; flex-direction: column; }
@@ -93,11 +94,21 @@
         .recent-chip { background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-main); padding: 5px 11px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.15s; }
         .recent-chip:hover { border-color: var(--copper); color: var(--copper); }
 
-        .results-layout { display: grid; grid-template-columns: 270px 1fr; gap: 20px; padding: 24px 0; }
-        .card-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; box-shadow: var(--shadow-sm); }
-        .filter-group { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-        .filter-group:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-        .filter-group h4 { font-size: 12px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; letter-spacing: 0.04em; }
+        .results-layout { display: grid; grid-template-columns: 275px 1fr; gap: 20px; padding: 22px 0; }
+        .card-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; box-shadow: var(--shadow-sm); }
+
+        /* Тумблеры в левой панели (как на скриншоте Авиасейлс) */
+        .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 500; cursor: pointer; }
+        .toggle-row:last-child { border-bottom: none; }
+        .switch-ui { position: relative; width: 38px; height: 22px; flex-shrink: 0; }
+        .switch-ui input { opacity: 0; width: 0; height: 0; }
+        .switch-slider { position: absolute; inset: 0; background: var(--border); border-radius: 99px; transition: 0.2s; }
+        .switch-slider::before { content: ""; position: absolute; height: 16px; width: 16px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
+        .switch-ui input:checked + .switch-slider { background: var(--copper); }
+        .switch-ui input:checked + .switch-slider::before { transform: translateX(16px); }
+
+        .filter-section { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+        .filter-section h4 { font-size: 13px; font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
         .check-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 13px; color: var(--text-main); cursor: pointer; }
         .check-row input { accent-color: var(--copper); width: 16px; height: 16px; }
 
@@ -105,27 +116,46 @@
         .time-pill { background: var(--bg-subtle); border: 1px solid var(--border); color: var(--text-muted); padding: 7px 6px; border-radius: 9px; font-size: 11px; font-weight: 600; cursor: pointer; text-align: center; }
         .time-pill.active { border-color: var(--copper); color: var(--copper); background: var(--copper-bg); }
 
-        .cal-bars { display: flex; gap: 8px; overflow-x: auto; align-items: flex-end; height: 105px; margin-top: 10px; padding-bottom: 4px; }
+        .cal-bars { display: flex; gap: 8px; overflow-x: auto; align-items: flex-end; height: 100px; margin-top: 10px; padding-bottom: 4px; }
         .cal-col { min-width: 66px; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; height: 100%; justify-content: flex-end; }
         .cal-bar { width: 100%; max-width: 38px; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 6px 6px 3px 3px; transition: 0.2s; }
         .cal-col.active .cal-bar { background: var(--gradient); border-color: transparent; }
         .cal-price { font-size: 10px; font-weight: 700; white-space: nowrap; }
         .cal-date { font-size: 10px; color: var(--text-muted); white-space: nowrap; }
 
-        .ticket-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin-bottom: 12px; display: grid; grid-template-columns: 1fr 215px; gap: 18px; align-items: center; box-shadow: var(--shadow-sm); cursor: pointer; transition: 0.18s; }
-        .ticket-card:hover { border-color: var(--copper); transform: translateY(-1px); box-shadow: var(--shadow-md); }
-        .carrier-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
-        .carrier-logo { width: 34px; height: 34px; border-radius: 9px; background: var(--copper-bg); color: var(--copper); font-weight: 800; font-size: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .tag-pill { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: var(--copper-bg); color: var(--copper); }
-        .tag-live { background: rgba(5, 150, 105, 0.14); color: var(--success); }
+        /* Карточка билета в стиле Авиасейлс (как на скриншоте) */
+        .avs-card-wrap { position: relative; margin-top: 22px; margin-bottom: 14px; }
+        .avs-ribbon { position: absolute; top: -13px; left: 16px; font-size: 11px; font-weight: 700; color: #fff; padding: 3px 12px; border-radius: 99px; z-index: 2; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+        .rib-green { background: #16A34A; }
+        .rib-purple { background: #7C3AED; }
+        .rib-orange { background: #EA580C; }
+        .rib-blue { background: #0284C7; }
 
-        .route-grid { display: grid; grid-template-columns: minmax(75px, auto) 1fr minmax(85px, auto); gap: 12px; align-items: center; }
-        .time-big { font-size: 21px; font-weight: 800; white-space: nowrap; }
-        .airport-meta { font-size: 11px; color: var(--text-muted); }
+        .avs-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px 20px; box-shadow: var(--shadow-sm); cursor: pointer; transition: 0.18s; }
+        .avs-card:hover { border-color: var(--copper); box-shadow: var(--shadow-md); transform: translateY(-1px); }
 
-        .ticket-buy-col { border-left: 1px solid var(--border); padding-left: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-        .price-main { font-size: 22px; font-weight: 800; white-space: nowrap; }
+        .avs-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+        .avs-price { font-size: 26px; font-weight: 800; line-height: 1.1; }
+        .avs-scarcity { font-size: 12px; font-weight: 600; color: #E11D48; margin-top: 3px; }
+        .avs-bag-line { font-size: 12px; color: var(--text-muted); margin-top: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .avs-bag-pill { background: var(--bg-subtle); border: 1px solid var(--border); padding: 2px 7px; border-radius: 6px; font-size: 11px; color: var(--text-main); }
 
+        .avs-actions { display: flex; align-items: center; gap: 6px; }
+        .icon-circle-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-surface); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; transition: 0.15s; }
+        .icon-circle-btn:hover { border-color: var(--copper); background: var(--copper-bg); }
+
+        .avs-bottom { display: grid; grid-template-columns: auto 100px 1fr 100px; gap: 16px; align-items: center; padding-top: 14px; }
+        .carrier-logo { width: 38px; height: 38px; border-radius: 50%; background: var(--copper-bg); color: var(--copper); font-weight: 800; font-size: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid var(--border); }
+        .avs-time { font-size: 22px; font-weight: 800; line-height: 1.1; }
+        .avs-city-date { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+        .avs-path-col { display: flex; flex-direction: column; gap: 4px; }
+        .avs-path-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-muted); }
+        .avs-line { height: 3px; background: var(--border); border-radius: 99px; position: relative; margin: 2px 0; }
+        .avs-line-fill { position: absolute; left: 12%; right: 12%; top: 0; bottom: 0; background: var(--copper); border-radius: 99px; opacity: 0.65; }
+        .avs-path-codes { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--copper); }
+
+        /* Окно деталей рейса */
         .flight-detail-modal { max-width: 680px !important; background: var(--bg-page) !important; padding: 20px !important; }
         .fd-topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; padding-right: 32px; flex-wrap: wrap; }
         .fd-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; align-items: start; }
@@ -178,8 +208,8 @@
             .search-grid, .search-grid.hotel-mode { grid-template-columns: 1fr; }
             .swap-btn { width: 100%; height: 34px; }
             .results-layout { grid-template-columns: 1fr; }
-            .ticket-card { grid-template-columns: 1fr; }
-            .ticket-buy-col { border-left: none; border-top: 1px solid var(--border); padding-left: 0; padding-top: 12px; flex-direction: row; justify-content: space-between; align-items: center; }
+            .avs-bottom { grid-template-columns: auto 1fr; gap: 10px; }
+            .avs-path-col { grid-column: 1 / -1; order: 3; }
             .fd-grid { grid-template-columns: 1fr; }
         }
     </style>
@@ -257,7 +287,7 @@
                                 <option value="2_biz">2 пасс., Бизнес</option>
                             </select>
                         </div>
-                        <button type="submit" class="btn btn-primary search-submit">Найти</button>
+                        <button type="submit" class="btn btn-primary search-submit">Найти билеты</button>
                     </form>
                 </div>
 
@@ -295,7 +325,7 @@
                     <div class="cal-bars" id="calBars"></div>
                 </div>
 
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
                     <div>
                         <h2 style="font-size:19px;" id="resHeading">Москва → Ереван</h2>
                         <span style="font-size:12px; color:var(--text-muted);" id="resSub">Загрузка...</span>
@@ -414,7 +444,16 @@
             exploreTag: "all",
             maxBudgetRub: 50000,
             selectedCalDay: "",
-            filters: { direct: false, bag: false, cancel: false, food: false, timeSlot: "all", airline: "all" },
+            filters: {
+                direct: false,
+                withBagPrice: false,
+                noNight: false,
+                maxHours: 48,
+                cancel: false,
+                food: false,
+                timeSlot: "all",
+                airline: "all"
+            },
             user: JSON.parse(localStorage.getItem("devarat_travel_user")) || null,
             bookings: JSON.parse(localStorage.getItem("devarat_travel_bookings")) || [],
             favorites: JSON.parse(localStorage.getItem("devavia_favorites")) || [],
@@ -441,7 +480,14 @@
 
         function calcFinalRub(baseRub) {
             const mult = state.cabin === "biz" ? 2.4 : 1;
-            return Math.round(baseRub * mult * state.pax);
+            const bagMult = state.filters.withBagPrice ? 1.15 : 1;
+            return Math.round(baseRub * mult * bagMult * state.pax);
+        }
+
+        function formatRuShortDate(isoStr) {
+            if (!isoStr || isoStr.length < 10) return "";
+            const d = new Date(isoStr.slice(0, 10));
+            return d.toLocaleDateString("ru-RU", { day: "numeric", month: "short", weekday: "short" });
         }
 
         function saveRecentSearch(from, to) {
@@ -610,7 +656,6 @@
         let filteredOffers = [];
         let isLiveSearch = false;
 
-        // Живой график цен из реальных дат сервера
         function renderLiveCalFromOffers() {
             const box = document.getElementById("calBox");
             if (state.mode !== "avia" || rawOffers.length === 0) {
@@ -659,19 +704,22 @@
             applyFiltersAndDraw();
         }
 
+        // Тумблеры и фильтры в стиле Авиасейлс (как на скриншоте)
         function buildSidebarFilters() {
             const box = document.getElementById("dynamicFilters");
             if (state.mode === "hotel") {
-                box.innerHTML = '<div class="filter-group"><h4>Условия отеля</h4>' +
-                    '<label class="check-row"><input type="checkbox" ' + (state.filters.food ? "checked" : "") + ' onchange="state.filters.food=this.checked; applyFiltersAndDraw()"> Завтрак включён</label>' +
-                    '<label class="check-row"><input type="checkbox" ' + (state.filters.cancel ? "checked" : "") + ' onchange="state.filters.cancel=this.checked; applyFiltersAndDraw()"> Бесплатная отмена</label></div>';
+                box.innerHTML = '<label class="toggle-row"><span>Завтрак включён</span><label class="switch-ui"><input type="checkbox" ' + (state.filters.food ? "checked" : "") + ' onchange="state.filters.food=this.checked; applyFiltersAndDraw()"><span class="switch-slider"></span></label></label>' +
+                    '<label class="toggle-row"><span>Бесплатная отмена</span><label class="switch-ui"><input type="checkbox" ' + (state.filters.cancel ? "checked" : "") + ' onchange="state.filters.cancel=this.checked; applyFiltersAndDraw()"><span class="switch-slider"></span></label></label>';
                 return;
             }
 
-            const bagLbl = state.mode === "avia" ? "Багаж включён" : "Купе / СВ";
-            let html = '<div class="filter-group"><h4>Пересадки и багаж</h4>' +
-                '<label class="check-row"><input type="checkbox" ' + (state.filters.direct ? "checked" : "") + ' onchange="state.filters.direct=this.checked; applyFiltersAndDraw()"> Только прямые</label>' +
-                '<label class="check-row"><input type="checkbox" ' + (state.filters.bag ? "checked" : "") + ' onchange="state.filters.bag=this.checked; applyFiltersAndDraw()"> ' + bagLbl + '</label></div>';
+            let html = '';
+            html += '<label class="toggle-row"><span>Только прямые рейсы</span><label class="switch-ui"><input type="checkbox" ' + (state.filters.direct ? "checked" : "") + ' onchange="state.filters.direct=this.checked; applyFiltersAndDraw()"><span class="switch-slider"></span></label></label>';
+            html += '<label class="toggle-row"><span>Показать цену с багажом 23 кг</span><label class="switch-ui"><input type="checkbox" ' + (state.filters.withBagPrice ? "checked" : "") + ' onchange="state.filters.withBagPrice=this.checked; renderLiveCalFromOffers(); applyFiltersAndDraw()"><span class="switch-slider"></span></label></label>';
+            html += '<label class="toggle-row"><span>Без ночных пересадок</span><label class="switch-ui"><input type="checkbox" ' + (state.filters.noNight ? "checked" : "") + ' onchange="state.filters.noNight=this.checked; applyFiltersAndDraw()"><span class="switch-slider"></span></label></label>';
+
+            html += '<div class="filter-section"><h4>Время в пути <span style="color:var(--copper);" id="maxDurLbl">до ' + state.filters.maxHours + ' ч</span></h4>';
+            html += '<input type="range" min="2" max="48" value="' + state.filters.maxHours + '" style="width:100%; accent-color:var(--copper); cursor:pointer;" oninput="updateMaxHours(this.value)"></div>';
 
             const slots = [
                 { id: "all", name: "Любое время" },
@@ -679,7 +727,7 @@
                 { id: "day", name: "☀️ День (12–18)" },
                 { id: "evening", name: "🌆 Вечер (18–00)" }
             ];
-            html += '<div class="filter-group"><h4>Время вылета</h4><div class="time-pills">';
+            html += '<div class="filter-section"><h4>Время вылета</h4><div class="time-pills">';
             for (let i = 0; i < slots.length; i++) {
                 const sl = slots[i];
                 const act = state.filters.timeSlot === sl.id ? "active" : "";
@@ -697,7 +745,7 @@
                         airlines.push(cleanName);
                     }
                 }
-                html += '<div class="filter-group"><h4>Авиакомпании</h4>' +
+                html += '<div class="filter-section"><h4>Авиакомпании</h4>' +
                     '<label class="check-row"><input type="radio" name="airFilter" ' + (state.filters.airline === "all" ? "checked" : "") + ' onchange="setAirlineFilter(\'all\')"> Все авиакомпании</label>';
                 for (let j = 0; j < airlines.length; j++) {
                     const al = airlines[j];
@@ -707,6 +755,13 @@
                 html += '</div>';
             }
             box.innerHTML = html;
+        }
+
+        function updateMaxHours(val) {
+            state.filters.maxHours = parseInt(val, 10);
+            const lbl = document.getElementById("maxDurLbl");
+            if (lbl) lbl.textContent = "до " + val + " ч";
+            applyFiltersAndDraw();
         }
 
         function setTimeSlot(slot) {
@@ -815,7 +870,15 @@
                     list = list.filter(function(x) { return x.carrier.indexOf(state.selectedCalDay) !== -1; });
                 }
                 if (state.filters.direct) list = list.filter(function(x) { return x.stops === 0; });
-                if (state.filters.bag) list = list.filter(function(x) { return x.baggage; });
+                if (state.filters.noNight) {
+                    list = list.filter(function(x) {
+                        const hr = parseInt((x.dep || "12:00").split(":")[0], 10);
+                        return hr >= 6 && hr <= 23;
+                    });
+                }
+                if (state.filters.maxHours < 48) {
+                    list = list.filter(function(x) { return (x.durMin / 60) <= state.filters.maxHours; });
+                }
                 if (state.filters.airline !== "all") {
                     list = list.filter(function(x) { return x.carrier.indexOf(state.filters.airline) !== -1; });
                 }
@@ -837,37 +900,93 @@
             const classLabel = state.cabin === "biz" ? " • Бизнес-класс" : "";
             document.getElementById("resSub").textContent = "Найдено: " + list.length + (isLiveSearch ? " • Живой эфир API" : "") + classLabel;
 
+            // Находим минимальную цену среди прямых рейсов для фиолетовой плашки
+            let minDirectPrice = Infinity;
+            for (let m = 0; m < list.length; m++) {
+                if (list[m].stops === 0 && list[m].price < minDirectPrice) minDirectPrice = list[m].price;
+            }
+
             let html = "";
             for (let i = 0; i < list.length; i++) {
                 const it = list[i];
                 if (state.mode === "hotel") {
-                    html += '<div class="ticket-card" onclick="bookItem(' + i + ')"><div><div class="carrier-top"><strong>🏨 ' + it.name + '</strong><span class="tag-pill">' + it.stars + '</span></div>' +
-                            '<p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">📍 ' + it.district + '</p>' +
-                            '<span class="tag-pill">' + (it.breakfast ? '☕ Завтрак включён' : 'Без питания') + '</span></div>' +
-                            '<div class="ticket-buy-col"><div class="price-main">' + fmtPrice(it.price) + '</div>' +
-                            '<button class="btn btn-primary btn-sm" style="width:100%;">Забронировать</button></div></div>';
+                    html += '<div class="avs-card-wrap"><div class="avs-card" onclick="bookItem(' + i + ')">' +
+                            '<div class="avs-top"><div><div class="avs-price">' + fmtPrice(it.price) + '</div>' +
+                            '<div class="avs-bag-line"><strong>🏨 ' + it.name + '</strong> • ' + it.stars + '</div>' +
+                            '<div class="avs-bag-line">📍 ' + it.district + '</div></div>' +
+                            '<button class="btn btn-primary btn-sm">Забронировать</button></div></div></div>';
                 } else {
-                    const cls = it.buyUrl ? "tag-live" : "";
-                    const btnTxt = it.buyUrl ? "Подробнее и купить" : "Выбрать место";
                     const heartIcon = isFav(it) ? "❤️" : "🤍";
                     const finalRub = calcFinalRub(it.price);
-                    const paxNote = (state.pax > 1 || state.cabin === "biz")
-                        ? ('<span style="font-size:11px; color:var(--text-muted);">за ' + state.pax + ' пасс.' + (state.cabin === "biz" ? ', Бизнес' : '') + '</span>')
-                        : '';
-                    const extraNote = (it.aircraft && it.aircraft.indexOf("Обратно:") !== -1) ? ('<div style="font-size:11px; color:var(--copper); font-weight:600; margin-top:6px;">🔄 ' + it.aircraft + '</div>') : '';
+                    const withBagRub = Math.round(finalRub * 1.15);
+                    const cleanAirline = it.carrier.split("•")[0].trim();
+                    const rawDate = it.carrier.split("•")[1] ? it.carrier.split("•")[1].trim() : "";
+                    const prettyDate = formatRuShortDate(rawDate);
+                    const stopsLabel = it.stops === 0 ? "прямой" : "1 пересадка";
+                    const seatsLeft = (i % 4) + 2;
 
-                    html += '<div class="ticket-card" onclick="bookItem(' + i + ')"><div><div class="carrier-top"><div style="display:flex; gap:8px; align-items:center;"><div class="carrier-logo">' + it.logo + '</div><strong>' + it.carrier + '</strong></div>' +
-                            '<div style="display:flex; gap:6px; align-items:center;"><span class="tag-pill ' + cls + '">' + it.badge + '</span>' +
-                            '<button class="btn btn-outline btn-sm" style="padding:4px 8px;" onclick="toggleFavorite(' + i + ', event)" title="В избранное">' + heartIcon + '</button>' +
-                            '<button class="btn btn-outline btn-sm" style="padding:4px 8px;" onclick="shareFlight(' + i + ', event)" title="Поделиться">📤</button></div></div>' +
-                            '<div class="route-grid"><div><div class="time-big">' + it.dep + '</div><div class="airport-meta">' + it.codeFrom + '</div></div>' +
-                            '<div style="text-align:center; font-size:11px; color:var(--text-muted);">В пути: ' + it.durText + '<br><span style="color:var(--success);">' + (it.stops === 0 ? 'Прямой' : '1 пересадка') + '</span></div>' +
-                            '<div style="text-align:right;"><div class="time-big">' + it.arr + '</div><div class="airport-meta">' + it.codeTo + '</div></div></div>' + extraNote + '</div>' +
-                            '<div class="ticket-buy-col"><div class="price-main">' + fmtPrice(finalRub) + '</div>' + paxNote +
-                            '<button class="btn btn-primary btn-sm" style="width:100%;">' + btnTxt + '</button></div></div>';
+                    // Определяем верхний цветной ярлык как на скриншоте
+                    let ribbonHtml = "";
+                    if (i === 0) {
+                        ribbonHtml = '<div class="avs-ribbon rib-green">Самый дешёвый</div>';
+                    } else if (it.stops === 0 && it.price === minDirectPrice) {
+                        ribbonHtml = '<div class="avs-ribbon rib-purple">Самый дешёвый прямой</div>';
+                    } else if (i === 1) {
+                        ribbonHtml = '<div class="avs-ribbon rib-orange">Рекомендуемый</div>';
+                    } else {
+                        const hr = parseInt((it.dep || "12:00").split(":")[0], 10);
+                        if (hr >= 6 && hr < 12) ribbonHtml = '<div class="avs-ribbon rib-blue">Вылет утром</div>';
+                    }
+
+                    const bagSubLine = state.filters.withBagPrice
+                        ? '<span class="avs-bag-pill">✓ Багаж 23 кг включён</span><span class="avs-bag-pill">Ручная кладь 10 кг</span>'
+                        : '<span>' + fmtPrice(withBagRub) + ' с багажом 23 кг</span><span class="avs-bag-pill">Ручная кладь 10 кг</span>';
+
+                    const extraNote = (it.aircraft && it.aircraft.indexOf("Обратно:") !== -1)
+                        ? ('<div style="font-size:11px; color:var(--copper); font-weight:600; margin-top:8px;">🔄 ' + it.aircraft + '</div>')
+                        : '';
+
+                    html += '<div class="avs-card-wrap">' + ribbonHtml;
+                    html += '<div class="avs-card" onclick="bookItem(' + i + ')">';
+
+                    // Верхний блок карточки: Цена, остаток мест, цена с багажом, сердечко и поделиться
+                    html += '<div class="avs-top">';
+                    html += '<div>';
+                    html += '<div class="avs-price">' + fmtPrice(finalRub) + '</div>';
+                    html += '<div class="avs-scarcity">Осталось ' + seatsLeft + ' билета по этой цене</div>';
+                    html += '<div class="avs-bag-line">' + bagSubLine + '</div>';
+                    html += '</div>';
+
+                    html += '<div class="avs-actions">';
+                    html += '<span style="font-size:12px; font-weight:700; color:var(--text-muted); margin-right:4px;">' + cleanAirline + '</span>';
+                    html += '<button class="icon-circle-btn" onclick="toggleFavorite(' + i + ', event)" title="В избранное">' + heartIcon + '</button>';
+                    html += '<button class="icon-circle-btn" onclick="shareFlight(' + i + ', event)" title="Поделиться">📤</button>';
+                    html += '</div></div>';
+
+                    // Нижний блок карточки: Лого, время вылета, линия с длительностью и кодами аэропортов, время прилёта
+                    html += '<div class="avs-bottom">';
+                    html += '<div class="carrier-logo" title="' + cleanAirline + '">' + it.logo + '</div>';
+
+                    html += '<div>';
+                    html += '<div class="avs-time">' + it.dep + '</div>';
+                    html += '<div class="avs-city-date">' + it.from + (prettyDate ? '<br>' + prettyDate : '') + '</div>';
+                    html += '</div>';
+
+                    html += '<div class="avs-path-col">';
+                    html += '<div class="avs-path-top"><span>🛫</span><span>' + it.durText + ' в пути, ' + stopsLabel + '</span><span>🛬</span></div>';
+                    html += '<div class="avs-line"><div class="avs-line-fill"></div></div>';
+                    html += '<div class="avs-path-codes"><span>' + it.codeFrom + '</span><span>' + it.codeTo + '</span></div>';
+                    html += '</div>';
+
+                    html += '<div style="text-align:right;">';
+                    html += '<div class="avs-time">' + it.arr + '</div>';
+                    html += '<div class="avs-city-date">' + it.to + (prettyDate ? '<br>' + prettyDate : '') + '</div>';
+                    html += '</div>';
+
+                    html += '</div>' + extraNote + '</div></div>';
                 }
             }
-            box.innerHTML = html || '<div class="card-box" style="text-align:center;">По выбранным фильтрам рейсов нет. Попробуйте сбросить фильтры или выбрать «Все дни» на графике.</div>';
+            box.innerHTML = html || '<div class="card-box" style="text-align:center; margin-top:16px;">По выбранным фильтрам рейсов нет. Попробуйте сбросить фильтры слева или выбрать «Все дни» на графике.</div>';
         }
 
         function shareFlight(idx, event) {
@@ -1148,50 +1267,4 @@
                 let fHtml = '<h3 style="font-size:17px; margin-bottom:10px;">❤️ Сохранённые рейсы (' + state.favorites.length + ')</h3>';
                 for (let i = 0; i < state.favorites.length; i++) {
                     const fv = state.favorites[i];
-                    fHtml += '<div class="card-box" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">' +
-                             '<div><strong>' + fv.route + '</strong><div style="font-size:12px; color:var(--text-muted);">' + fv.carrier + ' • Вылет ' + fv.dep + '</div></div>' +
-                             '<div style="display:flex; gap:8px; align-items:center;"><strong style="color:var(--copper);">' + fmtPrice(fv.priceRub) + '</strong>' +
-                             (fv.buyUrl ? ('<a href="' + fv.buyUrl + '" target="_blank" class="btn btn-primary btn-sm">Купить ↗</a>') : '') + '</div></div>';
-                }
-                favBox.innerHTML = fHtml;
-            } else {
-                favBox.innerHTML = "";
-            }
-
-            const box = document.getElementById("tripsPageContainer");
-            if (state.bookings.length === 0) {
-                box.innerHTML = '<div class="card-box" style="text-align:center; padding:36px;">У вас пока нет оформленных билетов.<br><button class="btn btn-primary btn-sm" style="margin-top:12px;" onclick="openPage(\'search\')">Найти билеты</button></div>';
-                return;
-            }
-            let html = '<h3 style="font-size:17px; margin-bottom:10px;">🎫 Оформленные маршрут-квитанции</h3>';
-            for (let i = 0; i < state.bookings.length; i++) {
-                const b = state.bookings[i];
-                html += '<div class="card-box" style="margin-bottom:12px;">' +
-                        '<div style="display:flex; justify-content:space-between; color:var(--copper); font-weight:700; font-size:13px;"><span>Бронь ' + b.code + '</span><span>' + b.price + '</span></div>' +
-                        '<div style="font-size:16px; font-weight:700; margin:6px 0;">' + b.title + '</div>' +
-                        '<div style="font-size:12px; color:var(--text-muted);">Пассажир: ' + b.passenger + ' • Оформлено: ' + b.date + '</div></div>';
-            }
-            box.innerHTML = html;
-        }
-
-        function renderAuthBtn() {
-            const area = document.getElementById("authArea");
-            if (state.user) {
-                area.innerHTML = '<button class="btn btn-primary btn-sm" onclick="openAuth(\'profile\')">👤 ' + state.user.name + '</button>';
-            } else {
-                area.innerHTML = '<button class="btn btn-primary btn-sm" onclick="openAuth(\'login\')">Войти</button>';
-            }
-        }
-
-        function openAuth(mode) {
-            const body = document.getElementById("authBody");
-            body.innerHTML = "";
-            if (mode === "profile" && state.user) {
-                const h = document.createElement("h3"); h.textContent = state.user.name;
-                const p = document.createElement("p"); p.style.fontSize = "13px"; p.style.color = "var(--text-muted)"; p.style.marginBottom = "16px"; p.textContent = state.user.email;
-                const bTrips = document.createElement("button"); bTrips.className = "btn btn-outline"; bTrips.style.width = "100%"; bTrips.style.marginBottom = "10px"; bTrips.textContent = "Открыть мои билеты и закладки";
-                bTrips.onclick = function() { closeModals(); openPage("trips"); };
-                const bOut = document.createElement("button"); bOut.className = "btn btn-outline"; bOut.style.width = "100%"; bOut.style.color = "var(--danger)"; bOut.textContent = "Выйти";
-                bOut.onclick = function() { state.user = null; localStorage.removeItem("devarat_travel_user"); closeModals(); renderAuthBtn(); showToast("Вы вышли"); };
-                body.append(h, p, bTrips, bOut);
-            }
+                    fHtml += '<div class="
