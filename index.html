@@ -270,7 +270,6 @@
                     <button class="tab-btn" data-mode="hotel" onclick="switchMode('hotel')">🏨 Отели</button>
                 </div>
 
-                <!-- Обычный поиск -->
                 <div class="search-panel" id="transportPanel">
                     <form class="search-grid" onsubmit="runSearch(event)">
                         <div class="field-box"><label>Откуда</label><input type="text" id="fromCity" value="Москва" list="citiesList" oninput="fetchLivePlaces(this.value)" required></div>
@@ -292,7 +291,6 @@
                     </form>
                 </div>
 
-                <!-- Конструктор сложного маршрута -->
                 <div class="search-panel" id="multiRoutePanel" style="display:none;">
                     <div id="multiLegsContainer"></div>
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:8px;">
@@ -508,7 +506,6 @@
             document.getElementById("themeBtn").textContent = "☀️";
         }
 
-        // ================= КОНСТРУКТОР СЛОЖНОГО МАРШРУТА =================
         const tmr = new Date(Date.now() + 86400000 * 7).toISOString().split("T")[0];
         const tmr2 = new Date(Date.now() + 86400000 * 11).toISOString().split("T")[0];
         let multiLegs = [
@@ -588,7 +585,6 @@
             applyFiltersAndDraw();
         }
 
-        // ================= ПОДПИСКА НА ЦЕНУ В БАЗУ ДАННЫХ =================
         function openAlertModal() {
             const from = document.getElementById("fromCity").value || "Москва";
             const to = document.getElementById("toCity").value || "Ереван";
@@ -888,7 +884,6 @@
             }
             html += '</div></div>';
 
-            // Фильтр по конкретным аэропортам вылета/прилёта
             if (state.mode === "avia" && rawOffers.length > 0) {
                 const apSeen = {};
                 const airports = [];
@@ -1239,4 +1234,12 @@
                 html += '</div>';
 
                 if (offer.aircraft && offer.aircraft.indexOf("Обратно:") !== -1) {
-                    html += '<div style="margin-top:12px; padding-top:1
+                    html += '<div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--border); font-size:12px; color:var(--copper); font-weight:600;">🔄 ' + offer.aircraft + '</div>';
+                }
+                html += '</div></div>';
+
+                html += '<div>';
+                if (!isBiz) {
+                    html += '<label class="fd-bag-toggle">';
+                    html += '<div><div style="font-size:13px; font-weight:700;">Добавить багаж 23 кг</div><div style="font-size:12px; color:var(--copper); font-weight:600;">+' + fmtPrice(bagExtraRub) + '</div></div>';
+                    
