@@ -1,6 +1,7 @@
+const API_HOST = ["devarat-api", "onrender", "com"].join(".");
 const API_URL = window.location.hostname.includes("onrender")
     ? "/api"
-    : "https://onrender.com";
+    : ("https://" + API_HOST + "/api");
 
 const CURR_RATES = {
     RUB: { rate: 1, sym: "₽" },
@@ -82,6 +83,8 @@ let rawOffers = [];
 let filteredOffers = [];
 let isLiveSearch = false;
 let exploreOffersCache = [];
+let currentAlertRoute = "";
+let currentAlertPrice = 0;
 
 function initApp() {
     const currEl = document.getElementById("currSelect");
@@ -196,16 +199,16 @@ async function runMultiSearch() {
 function openAlertModal() {
     const from = document.getElementById("fromCity").value || "Москва";
     const to = document.getElementById("toCity").value || "Ереван";
-    const routeName = from + " → " + to;
-    const minRub = (filteredOffers.length > 0) ? filteredOffers[0].price : 15000;
-    const suggestedRub = Math.round(minRub * 0.9);
+    currentAlertRoute = from + " → " + to;
+    currentAlertPrice = (filteredOffers.length > 0) ? filteredOffers[0].price : 15000;
+    const suggestedRub = Math.round(currentAlertPrice * 0.9);
     const userEmail = state.user ? state.user.email : "";
 
     const body = document.getElementById("alertBody");
     let html = '<h3>🔔 Следить за ценой</h3>';
     html += '<p style="font-size:13px; color:var(--text-muted); margin:6px 0 14px;">';
-    html += 'Маршрут: <strong>' + routeName + '</strong> (сейчас от ' + fmtPrice(minRub) + ')</p>';
-    html += '<form onsubmit="submitPriceAlert(event, \'' + routeName + '\', ' + minRub + ')">';
+    html += 'Маршрут: <strong>' + currentAlertRoute + '</strong> (сейчас от ' + fmtPrice(currentAlertPrice) + ')</p>';
+    html += '<form onsubmit="submitPriceAlert(event)">';
     html += '<div class="form-group"><label>Ваш Email для уведомлений</label>';
     html += '<input type="email" id="alertEmail" required value="' + userEmail + '" placeholder="mail@example.com"></div>';
     html += '<div class="form-group"><label>Желаемая цена (в ₽)</label>';
@@ -215,26 +218,26 @@ function openAlertModal() {
     document.getElementById("alertModal").classList.add("open");
 }
 
-async function submitPriceAlert(e, routeName, curRub) {
+async function submitPriceAlert(e) {
     e.preventDefault();
     const em = document.getElementById("alertEmail").value;
-    const target = parseInt(document.getElementById("alertTarget").value, 10) || curRub;
+    const target = parseInt(document.getElementById("alertTarget").value, 10) || currentAlertPrice;
     try {
         await fetch(API_URL + "/alerts", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 user_email: em,
-                route: routeName,
+                route: currentAlertRoute,
                 target_price: target,
-                current_price: curRub
+                current_price: currentAlertPrice
             })
         });
     } catch (err) {}
     state.alerts.unshift({
-        route: routeName,
+        route: currentAlertRoute,
         target_price: target,
-        current_price: curRub,
+        current_price: currentAlertPrice,
         date: new Date().toLocaleDateString("ru-RU")
     });
     localStorage.setItem("devavia_alerts", JSON.stringify(state.alerts));
@@ -272,6 +275,12 @@ function saveRecentSearch(from, to) {
     drawRecentBar();
 }
 
+function jumpRecent(idx) {
+    const item = state.recent[idx];
+    if (!item) return;
+    jumpToRoute(item.from, item.to, "");
+}
+
 function drawRecentBar() {
     const bar = document.getElementById("recentSearchesBar");
     if (!bar) return;
@@ -282,8 +291,8 @@ function drawRecentBar() {
     let html = '<span>Недавние:</span>';
     for (let i = 0; i < state.recent.length; i++) {
         const r = state.recent[i];
-        html += '<button type="button" class="recent-chip" onclick="jumpToRoute(\''
-            + r.from + '\',\'' + r.to + '\',\'\')">' + r.from + ' → ' + r.to + '</button>';
+        html += '<button type="button" class="recent-chip" onclick="jumpRecent(' + i + ')">'
+            + r.from + ' → ' + r.to + '</button>';
     }
     bar.innerHTML = html;
 }
@@ -436,6 +445,14 @@ function setSort(s) {
     applyFiltersAndDraw();
 }
 
+let calDaysList = [];
+function selectCalIdx(idx) {
+    if (idx < 0) state.selectedCalDay = "";
+    else state.selectedCalDay = calDaysList[idx] || "";
+    renderLiveCalFromOffers();
+    applyFiltersAndDraw();
+}
+
 function renderLiveCalFromOffers() {
     const box = document.getElementById("calBox");
     if (!box) return;
@@ -454,29 +471,29 @@ function renderLiveCalFromOffers() {
             }
         }
     }
-    const days = Object.keys(dayMinMap).sort();
-    if (days.length === 0) {
+    calDaysList = Object.keys(dayMinMap).sort();
+    if (calDaysList.length === 0) {
         box.style.display = "none";
         return;
     }
 
     box.style.display = "block";
     let maxP = 1;
-    for (let j = 0; j < days.length; j++) {
-        if (dayMinMap[days[j]] > maxP) maxP = dayMinMap[days[j]];
+    for (let j = 0; j < calDaysList.length; j++) {
+        if (dayMinMap[calDaysList[j]] > maxP) maxP = dayMinMap[calDaysList[j]];
     }
 
-    let html = '<div class="cal-col ' + (state.selectedCalDay === "" ? "active" : "") + '" onclick="filterByCalDay(\'\')">';
+    let html = '<div class="cal-col ' + (state.selectedCalDay === "" ? "active" : "") + '" onclick="selectCalIdx(-1)">';
     html += '<span class="cal-price">Все дни</span><div class="cal-bar" style="height:46px"></div><span class="cal-date">Месяц</span></div>';
 
-    for (let k = 0; k < days.length; k++) {
-        const dIso = days[k];
+    for (let k = 0; k < calDaysList.length; k++) {
+        const dIso = calDaysList[k];
         const pr = dayMinMap[dIso];
         const h = Math.max(22, Math.round((pr / maxP) * 62));
         const dObj = new Date(dIso);
         const lbl = dObj.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
         const act = state.selectedCalDay === dIso ? "active" : "";
-        html += '<div class="cal-col ' + act + '" onclick="filterByCalDay(\'' + dIso + '\')">';
+        html += '<div class="cal-col ' + act + '" onclick="selectCalIdx(' + k + ')">';
         html += '<span class="cal-price">' + fmtPrice(pr) + '</span>';
         html += '<div class="cal-bar" style="height:' + h + 'px"></div>';
         html += '<span class="cal-date">' + lbl + '</span></div>';
@@ -484,9 +501,16 @@ function renderLiveCalFromOffers() {
     document.getElementById("calBars").innerHTML = html;
 }
 
-function filterByCalDay(dIso) {
-    state.selectedCalDay = dIso;
-    renderLiveCalFromOffers();
+let sidebarAirports = [];
+let sidebarAirlines = [];
+
+function selectAirportIdx(idx) {
+    state.filters.airport = idx < 0 ? "all" : (sidebarAirports[idx] || "all");
+    applyFiltersAndDraw();
+}
+
+function selectAirlineIdx(idx) {
+    state.filters.airline = idx < 0 ? "all" : (sidebarAirlines[idx] || "all");
     applyFiltersAndDraw();
 }
 
@@ -529,54 +553,49 @@ function buildSidebarFilters() {
     for (let i = 0; i < slots.length; i++) {
         const sl = slots[i];
         const act = state.filters.timeSlot === sl.id ? "active" : "";
-        html += '<div class="time-pill ' + act + '" onclick="setTimeSlot(\'' + sl.id + '\')">' + sl.name + '</div>';
+        html += '<div class="time-pill ' + act + '" onclick="setTimeSlot(this.dataset.slot)" data-slot="' + sl.id + '">' + sl.name + '</div>';
     }
     html += '</div></div>';
 
     if (state.mode === "avia" && rawOffers.length > 0) {
         const apSeen = {};
-        const airports = [];
+        sidebarAirports = [];
         for (let k = 0; k < rawOffers.length; k++) {
             const c1 = rawOffers[k].codeFrom;
             const c2 = rawOffers[k].codeTo;
-            if (c1 && !apSeen[c1]) { apSeen[c1] = true; airports.push(c1); }
-            if (c2 && !apSeen[c2]) { apSeen[c2] = true; airports.push(c2); }
+            if (c1 && !apSeen[c1]) { apSeen[c1] = true; sidebarAirports.push(c1); }
+            if (c2 && !apSeen[c2]) { apSeen[c2] = true; sidebarAirports.push(c2); }
         }
-        if (airports.length > 1) {
+        if (sidebarAirports.length > 1) {
             html += '<div class="filter-section"><h4>Аэропорты</h4>';
-            html += '<label class="check-row"><input type="radio" name="apFilter" ' + (state.filters.airport === "all" ? "checked" : "") + ' onchange="setAirportFilter(\'all\')"> Все аэропорты</label>';
-            for (let aIdx = 0; aIdx < airports.length; aIdx++) {
-                const ap = airports[aIdx];
+            html += '<label class="check-row"><input type="radio" name="apFilter" ' + (state.filters.airport === "all" ? "checked" : "") + ' onchange="selectAirportIdx(-1)"> Все аэропорты</label>';
+            for (let aIdx = 0; aIdx < sidebarAirports.length; aIdx++) {
+                const ap = sidebarAirports[aIdx];
                 const chk = state.filters.airport === ap ? "checked" : "";
-                html += '<label class="check-row"><input type="radio" name="apFilter" ' + chk + ' onchange="setAirportFilter(\'' + ap + '\')"> Аэропорт ' + ap + '</label>';
+                html += '<label class="check-row"><input type="radio" name="apFilter" ' + chk + ' onchange="selectAirportIdx(' + aIdx + ')"> Аэропорт ' + ap + '</label>';
             }
             html += '</div>';
         }
 
         const seen = {};
-        const airlines = [];
+        sidebarAirlines = [];
         for (let i = 0; i < rawOffers.length; i++) {
             const cleanName = rawOffers[i].carrier.split("•")[0].trim();
             if (!seen[cleanName]) {
                 seen[cleanName] = true;
-                airlines.push(cleanName);
+                sidebarAirlines.push(cleanName);
             }
         }
         html += '<div class="filter-section"><h4>Авиакомпании</h4>';
-        html += '<label class="check-row"><input type="radio" name="airFilter" ' + (state.filters.airline === "all" ? "checked" : "") + ' onchange="setAirlineFilter(\'all\')"> Все авиакомпании</label>';
-        for (let j = 0; j < airlines.length; j++) {
-            const al = airlines[j];
+        html += '<label class="check-row"><input type="radio" name="airFilter" ' + (state.filters.airline === "all" ? "checked" : "") + ' onchange="selectAirlineIdx(-1)"> Все авиакомпании</label>';
+        for (let j = 0; j < sidebarAirlines.length; j++) {
+            const al = sidebarAirlines[j];
             const chk = state.filters.airline === al ? "checked" : "";
-            html += '<label class="check-row"><input type="radio" name="airFilter" ' + chk + ' onchange="setAirlineFilter(\'' + al.replace(/'/g, "") + '\')"> ' + al + '</label>';
+            html += '<label class="check-row"><input type="radio" name="airFilter" ' + chk + ' onchange="selectAirlineIdx(' + j + ')"> ' + al + '</label>';
         }
         html += '</div>';
     }
     box.innerHTML = html;
-}
-
-function setAirportFilter(ap) {
-    state.filters.airport = ap;
-    applyFiltersAndDraw();
 }
 
 function updateMaxHours(val) {
@@ -589,11 +608,6 @@ function updateMaxHours(val) {
 function setTimeSlot(slot) {
     state.filters.timeSlot = slot;
     buildSidebarFilters();
-    applyFiltersAndDraw();
-}
-
-function setAirlineFilter(al) {
-    state.filters.airline = al;
     applyFiltersAndDraw();
 }
 
@@ -974,3 +988,82 @@ function proceedPartnerBuy(idx) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ event_type: "partner_click", route: offer.from + " → " + offer.to })
+    }).catch(function() {});
+    window.open(offer.buyUrl, "_blank");
+    showToast("Переходим к официальной оплате билета...");
+}
+
+function setExploreTag(tag) {
+    state.exploreTag = tag;
+    const chips = document.querySelectorAll(".chip-btn");
+    for (let i = 0; i < chips.length; i++) {
+        chips[i].classList.toggle("active", chips[i].dataset.tag === tag);
+    }
+    drawExploreCards();
+}
+
+function updateBudgetFilter(rubVal) {
+    state.maxBudgetRub = parseInt(rubVal, 10);
+    const lbl = document.getElementById("budgetValLabel");
+    if (lbl) lbl.textContent = fmtPrice(state.maxBudgetRub);
+    drawExploreCards();
+}
+
+async function renderExplore() {
+    const grid = document.getElementById("exploreGrid");
+    if (!grid) return;
+    const fromCity = document.getElementById("fromCity").value || "Москва";
+    document.getElementById("exploreOriginTitle").textContent = fromCity;
+    document.getElementById("budgetValLabel").textContent = fmtPrice(state.maxBudgetRub);
+    grid.innerHTML = '<div class="card-box" style="grid-column:1/-1; text-align:center;">🌍 Загружаем лучшие направления мира...</div>';
+
+    try {
+        const res = await fetch(API_URL + "/special-offers?origin_city=" + encodeURIComponent(fromCity));
+        const data = await res.json();
+        exploreOffersCache = data.offers || [];
+    } catch (e) {
+        exploreOffersCache = [];
+    }
+    drawExploreCards();
+}
+
+let visibleExploreList = [];
+function openExploreCard(idx) {
+    const o = visibleExploreList[idx];
+    if (!o) return;
+    jumpToRoute(o.from, o.to, o.date);
+}
+
+function drawExploreCards() {
+    const grid = document.getElementById("exploreGrid");
+    if (!grid) return;
+    const noVisaCountries = ["Турция", "Армения", "Грузия", "Азербайджан", "Узбекистан", "Казахстан", "ОАЭ", "Таиланд", "Сербия", "Россия"];
+    const seaCountries = ["Турция", "ОАЭ", "Таиланд", "Россия"];
+    const cisCountries = ["Армения", "Грузия", "Азербайджан", "Узбекистан", "Казахстан"];
+
+    visibleExploreList = exploreOffersCache.filter(function(o) {
+        if (o.price > state.maxBudgetRub) return false;
+        if (state.exploreTag === "novisa") return noVisaCountries.indexOf(o.country) !== -1;
+        if (state.exploreTag === "sea") return seaCountries.indexOf(o.country) !== -1;
+        if (state.exploreTag === "cis") return cisCountries.indexOf(o.country) !== -1;
+        return true;
+    });
+
+    if (visibleExploreList.length > 0) {
+        let html = "";
+        for (let i = 0; i < visibleExploreList.length; i++) {
+            const o = visibleExploreList[i];
+            html += '<div class="dest-card" onclick="openExploreCard(' + i + ')">';
+            html += '<div style="display:flex; justify-content:space-between; align-items:center;">';
+            html += '<span class="tag-pill">' + o.country + '</span>';
+            html += '<strong style="color:var(--copper); font-size:15px;">от ' + fmtPrice(o.price) + '</strong></div>';
+            html += '<h3 style="margin:10px 0 4px;">' + o.from + ' → ' + o.to + '</h3>';
+            html += '<p style="font-size:12px; color:var(--text-muted);">' + o.airline + ' • Вылет: ' + o.date + '</p></div>';
+        }
+        grid.innerHTML = html;
+        return;
+    }
+
+    grid.innerHTML = '<div class="card-box" style="grid-column:1/-1; text-align:center;">По выбранному бюджету (' + fmtPrice(state.maxBudgetRub) + ') направлений не найдено.</div>';
+}
+
