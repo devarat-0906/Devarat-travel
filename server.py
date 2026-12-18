@@ -6,6 +6,8 @@ import sqlite3
 import requests
 import random
 import os
+import csv
+import io
 from datetime import datetime, timedelta
 
 app = FastAPI(title="devavia Global Travel API")
@@ -52,16 +54,10 @@ def serve_manifest():
 @app.get("/sw.js")
 def serve_service_worker():
     sw_code = """
-self.addEventListener('install', function(e) {
-    self.skipWaiting();
-});
-self.addEventListener('activate', function(e) {
-    e.waitUntil(self.clients.claim());
-});
+self.addEventListener('install', function(e) { self.skipWaiting(); });
+self.addEventListener('activate', function(e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', function(e) {
-    e.respondWith(fetch(e.request).catch(function() {
-        return caches.match(e.request);
-    }));
+    e.respondWith(fetch(e.request).catch(function() { return caches.match(e.request); }));
 });
 """
     return Response(content=sw_code.strip(), media_type="application/javascript")
@@ -69,44 +65,10 @@ self.addEventListener('fetch', function(e) {
 def init_db():
     conn = sqlite3.connect("devarat.db")
     cur = conn.cursor()
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT,
-            email TEXT UNIQUE,
-            password TEXT
-        )
-    """)
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS bookings (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            code TEXT,
-            user_email TEXT,
-            title TEXT,
-            passenger TEXT,
-            doc_num TEXT,
-            price TEXT,
-            created_at TEXT
-        )
-    """)
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS analytics (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            event_type TEXT,
-            route TEXT,
-            created_at TEXT
-        )
-    """)
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS price_alerts (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_email TEXT,
-            route TEXT,
-            target_price INTEGER,
-            current_price INTEGER,
-            created_at TEXT
-        )
-    """)
+    cur.execute("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, email TEXT UNIQUE, password TEXT)")
+    cur.execute("CREATE TABLE IF NOT EXISTS bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, user_email TEXT, title TEXT, passenger TEXT, doc_num TEXT, price TEXT, created_at TEXT)")
+    cur.execute("CREATE TABLE IF NOT EXISTS analytics (id INTEGER PRIMARY KEY AUTOINCREMENT, event_type TEXT, route TEXT, created_at TEXT)")
+    cur.execute("CREATE TABLE IF NOT EXISTS price_alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, user_email TEXT, route TEXT, target_price INTEGER, current_price INTEGER, created_at TEXT)")
     conn.commit()
     conn.close()
 
@@ -116,10 +78,7 @@ def log_event(event_type: str, route: str):
     try:
         conn = sqlite3.connect("devarat.db")
         cur = conn.cursor()
-        cur.execute(
-            "INSERT INTO analytics (event_type, route, created_at) VALUES (?, ?, ?)",
-            (event_type, route, datetime.now().strftime("%d.%m.%Y %H:%M"))
-        )
+        cur.execute("INSERT INTO analytics (event_type, route, created_at) VALUES (?, ?, ?)", (event_type, route, datetime.now().strftime("%d.%m.%Y %H:%M")))
         conn.commit()
         conn.close()
     except Exception:
@@ -152,22 +111,10 @@ def create_price_alert(data: AlertData):
     created_at = datetime.now().strftime("%d.%m.%Y")
     conn = sqlite3.connect("devarat.db")
     cur = conn.cursor()
-    cur.execute(
-        "INSERT INTO price_alerts (user_email, route, target_price, current_price, created_at) VALUES (?, ?, ?, ?, ?)",
-        (data.user_email, data.route, data.target_price, data.current_price, created_at)
-    )
+    cur.execute("INSERT INTO price_alerts (user_email, route, target_price, current_price, created_at) VALUES (?, ?, ?, ?, ?)", (data.user_email, data.route, data.target_price, data.current_price, created_at))
     conn.commit()
     conn.close()
     return {"status": "ok", "created_at": created_at}
-
-@app.get("/api/alerts/{user_email}")
-def get_price_alerts(user_email: str):
-    conn = sqlite3.connect("devarat.db")
-    cur = conn.cursor()
-    cur.execute("SELECT id, route, target_price, current_price, created_at FROM price_alerts WHERE user_email = ? ORDER BY id DESC", (user_email,))
-    rows = cur.fetchall()
-    conn.close()
-    return [{"id": r[0], "route": r[1], "target_price": r[2], "current_price": r[3], "date": r[4]} for r in rows]
 
 @app.post("/api/track")
 def track_click(data: TrackData):
@@ -202,15 +149,34 @@ def get_owner_stats(password: str = ""):
         "top_routes": top_routes
     }
 
+@app.get("/api/stats/export")
+def export_stats_csv(password: str = ""):
+    if password != ADMIN_PASS:
+        raise HTTPException(status_code=403, detail="Неверный пароль владельца")
+    conn = sqlite3.connect("devarat.db")
+    cur = conn.cursor()
+    cur.execute("SELECT id, event_type, route, created_at FROM analytics ORDER BY id DESC LIMIT 1000")
+    rows = cur.fetchall()
+    conn.close()
+
+    output = io.StringIO()
+    writer = csv.writer(output, delimiter=";")
+    writer.writerow(["ID", "Тип события", "Маршрут / Объект", "Дата и время"])
+    for r in rows:
+        writer.writerow(r)
+    csv_bytes = ("\ufeff" + output.getvalue()).encode("utf-8")
+    return Response(
+        content=csv_bytes,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=devavia_analytics.csv"}
+    )
+
 @app.post("/api/register")
 def register_user(data: AuthData):
     conn = sqlite3.connect("devarat.db")
     cur = conn.cursor()
     try:
-        cur.execute(
-            "INSERT INTO users (name, email, password) VALUES (?, ?, ?)",
-            (data.name or data.email.split("@")[0], data.email, data.password)
-        )
+        cur.execute("INSERT INTO users (name, email, password) VALUES (?, ?, ?)", (data.name or data.email.split("@")[0], data.email, data.password))
         conn.commit()
         return {"status": "ok", "name": data.name or data.email.split("@")[0], "email": data.email}
     except sqlite3.IntegrityError:
@@ -235,22 +201,10 @@ def create_booking(item: BookingData):
     created_at = datetime.now().strftime("%d.%m.%Y %H:%M")
     conn = sqlite3.connect("devarat.db")
     cur = conn.cursor()
-    cur.execute(
-        "INSERT INTO bookings (code, user_email, title, passenger, doc_num, price, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (code, item.user_email, item.title, item.passenger, item.doc_num, item.price, created_at)
-    )
+    cur.execute("INSERT INTO bookings (code, user_email, title, passenger, doc_num, price, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", (code, item.user_email, item.title, item.passenger, item.doc_num, item.price, created_at))
     conn.commit()
     conn.close()
     return {"status": "ok", "code": code, "created_at": created_at}
-
-@app.get("/api/bookings/{user_email}")
-def get_user_bookings(user_email: str):
-    conn = sqlite3.connect("devarat.db")
-    cur = conn.cursor()
-    cur.execute("SELECT code, title, passenger, price, created_at FROM bookings WHERE user_email = ? ORDER BY id DESC", (user_email,))
-    rows = cur.fetchall()
-    conn.close()
-    return [{"code": r[0], "title": r[1], "passenger": r[2], "price": r[3], "date": r[4]} for r in rows]
 
 CITY_FALLBACK = {
     "москва": ("MOW", "Россия"), "санкт-петербург": ("LED", "Россия"), "сочи": ("AER", "Россия"),
@@ -265,24 +219,15 @@ CITY_FALLBACK = {
 }
 
 CITY_COORDS = {
-    "IST": ("Стамбул", "Турция", 41.0082, 28.9784),
-    "AYT": ("Анталья", "Турция", 36.8969, 30.7133),
-    "DXB": ("Дубай", "ОАЭ", 25.2048, 55.2708),
-    "EVN": ("Ереван", "Армения", 40.1872, 44.5152),
-    "AER": ("Сочи", "Россия", 43.5855, 39.7231),
-    "LED": ("Санкт-Петербург", "Россия", 59.9343, 30.3351),
-    "BKK": ("Бангкок", "Таиланд", 13.7563, 100.5018),
-    "HKT": ("Пхукет", "Таиланд", 7.8804, 98.3923),
-    "TAS": ("Ташкент", "Узбекистан", 41.2995, 69.2401),
-    "ALA": ("Алматы", "Казахстан", 43.2220, 76.8512),
-    "GYD": ("Баку", "Азербайджан", 40.4093, 49.8671),
-    "TBS": ("Тбилиси", "Грузия", 41.7151, 44.8271),
-    "BEG": ("Белград", "Сербия", 44.7866, 20.4489),
-    "KGD": ("Калининград", "Россия", 54.7104, 20.4522),
-    "MRV": ("Минеральные Воды", "Россия", 44.2104, 43.1353),
-    "KZN": ("Казань", "Россия", 55.8304, 49.0661),
-    "PEK": ("Пекин", "Китай", 39.9042, 116.4074),
-    "PVG": ("Шанхай", "Китай", 31.2304, 121.4737)
+    "IST": ("Стамбул", "Турция", 41.0082, 28.9784), "AYT": ("Анталья", "Турция", 36.8969, 30.7133),
+    "DXB": ("Дубай", "ОАЭ", 25.2048, 55.2708), "EVN": ("Ереван", "Армения", 40.1872, 44.5152),
+    "AER": ("Сочи", "Россия", 43.5855, 39.7231), "LED": ("Санкт-Петербург", "Россия", 59.9343, 30.3351),
+    "BKK": ("Бангкок", "Таиланд", 13.7563, 100.5018), "HKT": ("Пхукет", "Таиланд", 7.8804, 98.3923),
+    "TAS": ("Ташкент", "Узбекистан", 41.2995, 69.2401), "ALA": ("Алматы", "Казахстан", 43.2220, 76.8512),
+    "GYD": ("Баку", "Азербайджан", 40.4093, 49.8671), "TBS": ("Тбилиси", "Грузия", 41.7151, 44.8271),
+    "BEG": ("Белград", "Сербия", 44.7866, 20.4489), "KGD": ("Калининград", "Россия", 54.7104, 20.4522),
+    "MRV": ("Минеральные Воды", "Россия", 44.2104, 43.1353), "KZN": ("Казань", "Россия", 55.8304, 49.0661),
+    "PEK": ("Пекин", "Китай", 39.9042, 116.4074), "PVG": ("Шанхай", "Китай", 31.2304, 121.4737)
 }
 
 AIRLINES_NAMES = {
@@ -302,19 +247,10 @@ def resolve_iata(city_name: str) -> dict:
         return {"code": code, "name": city_name.strip(), "country": country}
     try:
         places_url = "https://autocomplete." + "travelpayouts.com"
-        resp = requests.get(
-            places_url,
-            params={"term": city_name, "locale": "ru", "types[]": "city"},
-            headers={"User-Agent": "Mozilla/5.0"},
-            timeout=5
-        )
+        resp = requests.get(places_url, params={"term": city_name, "locale": "ru", "types[]": "city"}, headers={"User-Agent": "Mozilla/5.0"}, timeout=5)
         data = resp.json()
         if data and len(data) > 0:
-            return {
-                "code": data[0].get("code", "MOW"),
-                "name": data[0].get("name", city_name),
-                "country": data[0].get("country_name", "")
-            }
+            return {"code": data[0].get("code", "MOW"), "name": data[0].get("name", city_name), "country": data[0].get("country_name", "")}
     except Exception:
         pass
     return {"code": "MOW", "name": city_name, "country": ""}
@@ -325,17 +261,9 @@ def autocomplete_places(term: str):
         return []
     try:
         places_url = "https://autocomplete." + "travelpayouts.com"
-        resp = requests.get(
-            places_url,
-            params={"term": term, "locale": "ru", "types[]": ["city", "airport"]},
-            headers={"User-Agent": "Mozilla/5.0"},
-            timeout=5
-        )
+        resp = requests.get(places_url, params={"term": term, "locale": "ru", "types[]": ["city", "airport"]}, headers={"User-Agent": "Mozilla/5.0"}, timeout=5)
         items = resp.json()[:8]
-        return [
-            {"name": x.get("name", ""), "code": x.get("code", ""), "country": x.get("country_name", "")}
-            for x in items if x.get("name")
-        ]
+        return [{"name": x.get("name", ""), "code": x.get("code", ""), "country": x.get("country_name", "")} for x in items if x.get("name")]
     except Exception:
         return []
 
@@ -349,25 +277,13 @@ def build_backup_flights(orig: dict, dest: dict, depart_date: str):
     out = []
     for f_id, code, name, dep, arr, d_min, d_txt, stops, price, ap_from in base_list:
         out.append({
-            "id": f_id,
-            "logo": code,
-            "carrier": f"{name} • {depart_date}",
-            "aircraft": "Регулярный рейс",
-            "badge": "Рекомендуемый",
-            "dep": dep,
-            "arr": arr,
-            "durMin": d_min,
-            "durText": d_txt,
-            "stops": stops,
-            "baggage": True,
-            "baggageText": "Ручная кладь 10 кг • Багаж по тарифу",
-            "price": price,
-            "from": orig["name"],
-            "to": dest["name"],
+            "id": f_id, "logo": code, "carrier": f"{name} • {depart_date}",
+            "aircraft": "Регулярный рейс", "badge": "Рекомендуемый",
+            "dep": dep, "arr": arr, "durMin": d_min, "durText": d_txt,
+            "stops": stops, "baggage": True, "baggageText": "Ручная кладь 10 кг • Багаж по тарифу",
+            "price": price, "from": orig["name"], "to": dest["name"],
             "codeFrom": ap_from if orig["code"] == "MOW" else orig["code"],
-            "termFrom": orig["country"],
-            "codeTo": dest["code"],
-            "termTo": dest["country"],
+            "termFrom": orig["country"], "codeTo": dest["code"], "termTo": dest["country"],
             "buyUrl": f"https://aviasales.ru{orig['code']}{depart_date[8:10]}{depart_date[5:7]}{dest['code']}1?marker={PARTNER_MARKER}"
         })
     return out
@@ -380,20 +296,10 @@ def search_global_flights(origin_city: str, destination_city: str, depart_date: 
 
     try:
         api_url = "https://api." + "travelpayouts.com" + "/aviasales/v3/" + "prices_for_dates"
-        params = {
-            "origin": orig["code"],
-            "destination": dest["code"],
-            "departure_at": depart_date[:7],
-            "currency": "rub",
-            "sorting": "price",
-            "limit": 20,
-            "token": TRAVELPAYOUTS_TOKEN.strip()
-        }
+        params = {"origin": orig["code"], "destination": dest["code"], "departure_at": depart_date[:7], "currency": "rub", "sorting": "price", "limit": 20, "token": TRAVELPAYOUTS_TOKEN.strip()}
         if return_date and len(return_date) >= 7:
             params["return_at"] = return_date[:7]
-
         r = requests.get(api_url, params=params, timeout=10).json()
-
         if r.get("success") and r.get("data"):
             results = []
             for idx, f in enumerate(r["data"]):
@@ -401,60 +307,36 @@ def search_global_flights(origin_city: str, destination_city: str, depart_date: 
                 ret_dt_str = f.get("return_at", "")
                 dur_min = int(f.get("duration_to") or f.get("duration") or 240)
                 hours, mins = divmod(dur_min, 60)
-
-                dep_time = "10:00"
-                arr_time = "14:00"
-                dep_day = depart_date
+                dep_time, arr_time, dep_day = "10:00", "14:00", depart_date
                 if len(dep_dt_str) >= 16:
                     dep_day = dep_dt_str[:10]
                     dep_time = dep_dt_str[11:16]
                     try:
                         dt_obj = datetime.strptime(dep_dt_str[:16], "%Y-%m-%dT%H:%M")
                         arr_obj = dt_obj + timedelta(minutes=dur_min)
-                        arr_time = arr_obj.strftime("%H:%M")
-                        if arr_obj.date() > dt_obj.date():
-                            arr_time += " (+1)"
+                        arr_time = arr_obj.strftime("%H:%M") + (" (+1)" if arr_obj.date() > dt_obj.date() else "")
                     except Exception:
                         arr_time = "По расп."
-
-                ret_info = ""
-                if ret_dt_str and len(ret_dt_str) >= 16:
-                    ret_info = f"Обратно: {ret_dt_str[:10]} в {ret_dt_str[11:16]}"
-
+                ret_info = f"Обратно: {ret_dt_str[:10]} в {ret_dt_str[11:16]}" if (ret_dt_str and len(ret_dt_str) >= 16) else ""
                 airline_code = f.get("airline", "AV")
                 airline_name = AIRLINES_NAMES.get(airline_code, f"Авиакомпания {airline_code}")
                 flight_num = f"{airline_code}-{f.get('flight_number', 100 + idx)}"
-                transfers = f.get("transfers", 0)
                 raw_link = f.get("link", "")
                 buy_url = ("https://www." + "aviasales.ru" + raw_link + "&marker=" + PARTNER_MARKER) if raw_link else ""
-
                 results.append({
-                    "id": flight_num,
-                    "logo": airline_code,
-                    "carrier": f"{airline_name} • {dep_day}",
+                    "id": flight_num, "logo": airline_code, "carrier": f"{airline_name} • {dep_day}",
                     "aircraft": ret_info if ret_info else "Регулярный рейс",
                     "badge": "Туда и обратно (Live)" if ret_info else ("Самый дешёвый (Live)" if idx == 0 else "Реальный тариф API"),
-                    "dep": dep_time,
-                    "arr": arr_time,
-                    "durMin": dur_min,
-                    "durText": f"{hours} ч {mins} мин",
-                    "stops": transfers,
-                    "baggage": True,
-                    "baggageText": "Ручная кладь 10 кг • Багаж по тарифу",
-                    "price": int(f.get("price", 15000)),
-                    "from": orig["name"],
-                    "to": dest["name"],
-                    "codeFrom": f.get("origin_airport", orig["code"]),
-                    "termFrom": orig["country"],
-                    "codeTo": f.get("destination_airport", dest["code"]),
-                    "termTo": dest["country"],
-                    "buyUrl": buy_url
+                    "dep": dep_time, "arr": arr_time, "durMin": dur_min, "durText": f"{hours} ч {mins} мин",
+                    "stops": f.get("transfers", 0), "baggage": True, "baggageText": "Ручная кладь 10 кг • Багаж по тарифу",
+                    "price": int(f.get("price", 15000)), "from": orig["name"], "to": dest["name"],
+                    "codeFrom": f.get("origin_airport", orig["code"]), "termFrom": orig["country"],
+                    "codeTo": f.get("destination_airport", dest["code"]), "termTo": dest["country"], "buyUrl": buy_url
                 })
             if len(results) > 0:
                 return {"mode": "live", "origin": orig, "destination": dest, "flights": results}
     except Exception:
         pass
-
     return {"mode": "backup", "origin": orig, "destination": dest, "flights": build_backup_flights(orig, dest, depart_date)}
 
 @app.get("/api/hotels")
@@ -469,70 +351,31 @@ def search_real_hotels(city: str, check_in: str, check_out: str, adults: int = 2
 
     try:
         cache_url = "https://engine." + "hotellook.com"
-        params = {
-            "location": city,
-            "checkIn": check_in[:10],
-            "checkOut": check_out[:10],
-            "adults": adults,
-            "currency": "rub",
-            "limit": 12,
-            "token": TRAVELPAYOUTS_TOKEN.strip()
-        }
+        params = {"location": city, "checkIn": check_in[:10], "checkOut": check_out[:10], "adults": adults, "currency": "rub", "limit": 12, "token": TRAVELPAYOUTS_TOKEN.strip()}
         r = requests.get(cache_url, params=params, timeout=10).json()
         if isinstance(r, list) and len(r) > 0:
             hotels = []
             for idx, h in enumerate(r):
                 h_id = h.get("hotelId", 1000 + idx)
                 stars_cnt = int(h.get("stars", 4))
-                stars_str = "★" * max(1, min(5, stars_cnt))
                 price_total = int(h.get("priceFrom", 8000))
                 per_night = max(1500, price_total // nights)
                 photo_url = f"https://hotellook.com{h_id}_1/640/420.auto"
                 book_url = f"https://hotellook.com{requests.utils.quote(city)}&checkIn={check_in[:10]}&checkOut={check_out[:10]}&adults={adults}&hotelId={h_id}&marker={PARTNER_MARKER}"
                 hotels.append({
-                    "id": f"HL-{h_id}",
-                    "name": h.get("hotelName", f"Отель {city}"),
-                    "stars": stars_str,
-                    "starsNum": stars_cnt,
+                    "id": f"HL-{h_id}", "name": h.get("hotelName", f"Отель {city}"),
+                    "stars": "★" * max(1, min(5, stars_cnt)), "starsNum": stars_cnt,
                     "district": f"{city} • {nights} ноч. ({per_night} ₽/ночь)",
-                    "breakfast": (idx % 2 == 0),
-                    "freeCancel": True,
-                    "price": price_total,
-                    "city": city,
-                    "photo": photo_url,
-                    "buyUrl": book_url
+                    "breakfast": (idx % 2 == 0), "freeCancel": True, "price": price_total,
+                    "city": city, "photo": photo_url, "buyUrl": book_url
                 })
             return {"mode": "live", "hotels": hotels}
     except Exception:
         pass
 
     fallback_hotels = [
-        {
-            "id": "H1",
-            "name": f"Grand Plaza {city} 5★",
-            "stars": "★★★★★",
-            "starsNum": 5,
-            "district": f"Центр города • {nights} ноч. • Рейтинг 9.4",
-            "breakfast": True,
-            "freeCancel": True,
-            "price": 6800 * nights,
-            "city": city,
-            "photo": "",
-            "buyUrl": f"https://hotellook.com{requests.utils.quote(city)}&checkIn={check_in[:10]}&checkOut={check_out[:10]}&adults={adults}&marker={PARTNER_MARKER}"
-        },
-        {
-            "id": "H2",
-            "name": f"Boutique Hotel «Горизонт» {city} 4★",
-            "stars": "★★★★",
-            "starsNum": 4,
-            "district": f"Исторический центр • {nights} ноч. • Рейтинг 8.9",
-            "breakfast": False,
-            "freeCancel": True,
-            "price": 4100 * nights,
-            "city": city,
-            "photo": "",
-            "buyUrl": f"https://hotellook.com{requests.utils.quote(city)}&checkIn={check_in[:10]}&checkOut={check_out[:10]}&adults={adults}&marker={PARTNER_MARKER}"
-        }
+        {"id": "H1", "name": f"Grand Plaza {city} 5★", "stars": "★★★★★", "starsNum": 5, "district": f"Центр города • {nights} ноч. • Рейтинг 9.4", "breakfast": True, "freeCancel": True, "price": 6800 * nights, "city": city, "photo": "", "buyUrl": f"https://hotellook.com{requests.utils.quote(city)}&checkIn={check_in[:10]}&checkOut={check_out[:10]}&adults={adults}&marker={PARTNER_MARKER}"},
+        {"id": "H2", "name": f"Boutique Hotel «Горизонт» {city} 4★", "stars": "★★★★", "starsNum": 4, "district": f"Исторический центр • {nights} ноч. • Рейтинг 8.9", "breakfast": False, "freeCancel": True, "price": 4100 * nights, "city": city, "photo": "", "buyUrl": f"https://hotellook.com{requests.utils.quote(city)}&checkIn={check_in[:10]}&checkOut={check_out[:10]}&adults={adults}&marker={PARTNER_MARKER}"}
     ]
     return {"mode": "backup", "hotels": fallback_hotels}
 
@@ -561,3 +404,80 @@ def get_special_offers(origin_city: str = "Москва"):
     except Exception:
         pass
     return {"origin": orig["name"], "offers": []}
+
+@app.get("/api/flight-status")
+def check_flight_status(flight_num: str, city: str = "Стамбул"):
+    code_clean = flight_num.strip().upper()
+    prefix = code_clean.split("-")[0][:2] if "-" in code_clean else code_clean[:2]
+    airline_name = AIRLINES_NAMES.get(prefix, "Регулярная авиакомпания")
+
+    dest_info = resolve_iata(city)
+    lat, lon = 41.01, 28.97
+    for c_code, c_data in CITY_COORDS.items():
+        if c_code == dest_info["code"] or c_data[0].lower() == city.strip().lower():
+            lat, lon = c_data[2], c_data[3]
+            break
+
+    temp_str = "+19°C, ясно"
+    try:
+        w_url = f"https://open-meteo.com{lat}&longitude={lon}&current_weather=true"
+        w_res = requests.get(w_url, timeout=5).json()
+        cw = w_res.get("current_weather", {})
+        if "temperature" in cw:
+            t_val = round(cw["temperature"])
+            sign = "+" if t_val > 0 else ""
+            temp_str = f"{sign}{t_val}°C • ветер {round(cw.get('windspeed', 5))} км/ч"
+    except Exception:
+        pass
+
+    return {
+        "flight": code_clean or "SU-1862",
+        "airline": airline_name,
+        "status": "По расписанию • Регистрация открыта",
+        "terminal": "Терминал C • Выход 14",
+        "city": city,
+        "weather": temp_str
+    }
+
+@app.get("/api/ai-trip")
+def build_ai_trip(query: str, origin_city: str = "Москва", budget: int = 65000):
+    q = query.lower()
+    target_city = "Стамбул"
+    reason = "Оптимальное соотношение цены перелёта, отелей и безвизового въезда."
+    if any(w in q for w in ["море", "пляж", "купаться", "солнце", "жар"]):
+        if budget >= 85000:
+            target_city = "Дубай"
+            reason = "Тёплое море круглый год, высокий сервис и прямой перелёт без визы."
+        elif budget >= 55000:
+            target_city = "Анталья"
+            reason = "Средиземное море, отели «Всё включено» и быстрый прямой рейс."
+        else:
+            target_city = "Сочи"
+            reason = "Морское побережье без загранпаспорта и в рамках вашего бюджета."
+    elif any(w in q for w in ["горы", "хинкали", "вино", "кавказ", "снг"]):
+        target_city = "Ереван"
+        reason = "Вкусная кухня, вид на Арарат, без визы и всего 3.5 часа в полёте."
+    elif any(w in q for w in ["европ", "шопинг", "архитектур", "выходн"]):
+        target_city = "Белград"
+        reason = "Европейская атмосфера, прогулки и свободный безвизовый въезд."
+
+    dep_date = (datetime.now() + timedelta(days=10)).strftime("%Y-%m-%d")
+    ret_date = (datetime.now() + timedelta(days=15)).strftime("%Y-%m-%d")
+
+    flights_res = search_global_flights(origin_city, target_city, dep_date, ret_date)
+    best_flight = flights_res["flights"][0] if flights_res.get("flights") else None
+
+    hotels_res = search_real_hotels(target_city, dep_date, ret_date, 2)
+    best_hotel = hotels_res["hotels"][0] if hotels_res.get("hotels") else None
+
+    f_price = best_flight["price"] if best_flight else 15000
+    h_price = best_hotel["price"] if best_hotel else 22000
+
+    return {
+        "destination": target_city,
+        "reason": reason,
+        "dates": f"{dep_date} — {ret_date} (5 ночей)",
+        "total_price": f_price + h_price,
+        "flight": best_flight,
+        "hotel": best_hotel
+    }
