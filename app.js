@@ -149,29 +149,69 @@ function initApp() {
 
     renderAuthBtn();
 
-    const pageId = document.body.dataset.pageId || "search";
-    if (pageId === "search") {
+    const pageId = document.body.dataset.pageId || "home";
+    const d1 = document.getElementById("dateFrom");
+    const c1 = document.getElementById("checkInDate");
+    const c2 = document.getElementById("checkOutDate");
+    if (d1 && !d1.value) d1.value = tmr;
+    if (c1 && !c1.value) c1.value = tmr;
+    if (c2 && !c2.value) {
+        c2.value = new Date(Date.now() + 86400000 * 14).toISOString().split("T")[0];
+    }
+
+    if (pageId === "home") {
+        drawRecentBar();
+        renderHomePopularDestinations();
+    } else if (pageId === "results") {
         const params = new URLSearchParams(window.location.search);
+        const qMode = params.get("mode") || "avia";
         const qFrom = params.get("from");
         const qTo = params.get("to");
         const qDate = params.get("date");
+        const qRet = params.get("ret");
+        const qPax = params.get("pax");
 
-        const fEl = document.getElementById("fromCity");
-        const tEl = document.getElementById("toCity");
-        const d1 = document.getElementById("dateFrom");
-        const c1 = document.getElementById("checkInDate");
-        const c2 = document.getElementById("checkOutDate");
-
-        if (qFrom && fEl) fEl.value = qFrom;
-        if (qTo && tEl) tEl.value = qTo;
-        if (d1) d1.value = qDate || tmr;
-        if (c1) c1.value = qDate || tmr;
-        if (c2) {
-            c2.value = new Date(Date.now() + 86400000 * 14).toISOString().split("T")[0];
+        if (qPax) {
+            const pSel = document.getElementById("passSelect");
+            if (pSel) pSel.value = qPax;
+            const parts = qPax.split("_");
+            state.pax = parseInt(parts[0], 10) || 1;
+            state.cabin = parts[1] || "eco";
         }
 
-        drawRecentBar();
-        renderResults();
+        if (qMode === "hotel") {
+            const hcEl = document.getElementById("hotelCity");
+            if (qTo && hcEl) hcEl.value = qTo;
+            if (qDate && c1) c1.value = qDate;
+            if (qRet && c2) c2.value = qRet;
+            switchMode("hotel");
+        } else if (qMode === "ai") {
+            const aiQ = document.getElementById("aiQueryInput");
+            const aiB = document.getElementById("aiBudgetInput");
+            const fEl = document.getElementById("fromCity");
+            if (qFrom && fEl) fEl.value = qFrom;
+            if (params.get("q") && aiQ) aiQ.value = params.get("q");
+            if (params.get("budget") && aiB) aiB.value = params.get("budget");
+            switchMode("ai");
+            runAiTripSearch(null);
+        } else if (qMode === "multi") {
+            const savedLegs = safeReadStorage("devavia_multi_legs", null);
+            if (savedLegs && savedLegs.length >= 2) multiLegs = savedLegs;
+            state.isMulti = true;
+            document.getElementById("transportPanel").style.display = "none";
+            document.getElementById("multiRoutePanel").style.display = "block";
+            renderMultiLegs();
+            runMultiSearch();
+        } else {
+            const fEl = document.getElementById("fromCity");
+            const tEl = document.getElementById("toCity");
+            const d2 = document.getElementById("dateTo");
+            if (qFrom && fEl) fEl.value = qFrom;
+            if (qTo && tEl) tEl.value = qTo;
+            if (qDate && d1) d1.value = qDate;
+            if (qRet && d2) d2.value = qRet;
+            switchMode(qMode === "train" ? "train" : "avia");
+        }
     } else if (pageId === "explore") {
         renderExplore();
     } else if (pageId === "trips") {
@@ -181,6 +221,101 @@ function initApp() {
     }
 }
 
+function swapCitiesOnly() {
+    const f = document.getElementById("fromCity");
+    const t = document.getElementById("toCity");
+    const tmp = f.value;
+    f.value = t.value;
+    t.value = tmp;
+}
+
+function goToResultsPage(e) {
+    if (e) e.preventDefault();
+    const from = document.getElementById("fromCity").value || "Москва";
+    const to = document.getElementById("toCity").value || "Ереван";
+    const dt = document.getElementById("dateFrom").value || tmr;
+    const ret = document.getElementById("dateTo").value || "";
+    const pax = document.getElementById("passSelect").value || "1_eco";
+    const m = state.mode === "train" ? "train" : "avia";
+
+    let url = "results.html?mode=" + m
+        + "&from=" + encodeURIComponent(from)
+        + "&to=" + encodeURIComponent(to)
+        + "&date=" + encodeURIComponent(dt)
+        + "&pax=" + encodeURIComponent(pax);
+    if (ret) url += "&ret=" + encodeURIComponent(ret);
+    window.location.href = url;
+}
+
+function goToHotelResultsPage(e) {
+    if (e) e.preventDefault();
+    const city = document.getElementById("hotelCity").value || "Стамбул";
+    const d1 = document.getElementById("checkInDate").value || tmr;
+    const d2 = document.getElementById("checkOutDate").value || tmr2;
+    const url = "results.html?mode=hotel&to=" + encodeURIComponent(city)
+        + "&date=" + encodeURIComponent(d1) + "&ret=" + encodeURIComponent(d2);
+    window.location.href = url;
+}
+
+function goToAiResultsPage(e) {
+    if (e) e.preventDefault();
+    const from = document.getElementById("fromCity").value || "Москва";
+    const q = document.getElementById("aiQueryInput").value || "На море без визы";
+    const b = document.getElementById("aiBudgetInput").value || "65000";
+    const url = "results.html?mode=ai&from=" + encodeURIComponent(from)
+        + "&q=" + encodeURIComponent(q) + "&budget=" + encodeURIComponent(b);
+    window.location.href = url;
+}
+
+function goToMultiResultsPage() {
+    localStorage.setItem("devavia_multi_legs", JSON.stringify(multiLegs));
+    window.location.href = "results.html?mode=multi";
+}
+
+let homePopularList = [];
+function openHomePopular(idx) {
+    const item = homePopularList[idx];
+    if (!item) return;
+    jumpToRoute(item.from, item.to, item.date || "");
+}
+
+async function renderHomePopularDestinations() {
+    const grid = document.getElementById("homePopularGrid");
+    if (!grid) return;
+    const fromCity = (document.getElementById("fromCity") ? document.getElementById("fromCity").value : "") || "Москва";
+    const lbl = document.getElementById("homeOriginLabel");
+    if (lbl) lbl.textContent = fromCity;
+
+    grid.innerHTML = '<div class="card-box" style="grid-column:1/-1; text-align:center;">🌍 Загружаем популярные направления...</div>';
+    try {
+        const res = await fetch(API_URL + "/special-offers?origin_city=" + encodeURIComponent(fromCity));
+        const data = await res.json();
+        homePopularList = (data.offers || []).slice(0, 8);
+    } catch (e) {
+        homePopularList = [];
+    }
+
+    if (homePopularList.length === 0) {
+        homePopularList = [
+            { from: fromCity, to: "Ереван", country: "Армения", price: 8450, date: tmr, airline: "Прямые рейсы" },
+            { from: fromCity, to: "Стамбул", country: "Турция", price: 11200, date: tmr, airline: "Без визы" },
+            { from: fromCity, to: "Сочи", country: "Россия", price: 5900, date: tmr, airline: "На море" },
+            { from: fromCity, to: "Дубай", country: "ОАЭ", price: 16800, date: tmr, airline: "Популярно" }
+        ];
+    }
+
+    let html = "";
+    for (let i = 0; i < homePopularList.length; i++) {
+        const o = homePopularList[i];
+        html += '<div class="dest-card" onclick="openHomePopular(' + i + ')">';
+        html += '<div style="display:flex; justify-content:space-between; align-items:center;">';
+        html += '<span class="tag-pill">' + o.country + '</span>';
+        html += '<strong style="color:var(--copper); font-size:15px;">от ' + fmtPrice(o.price) + '</strong></div>';
+        html += '<h3 style="margin:10px 0 4px;">' + o.from + ' → ' + o.to + '</h3>';
+        html += '<p style="font-size:12px; color:var(--text-muted);">' + o.airline + ' • Нажмите для выбора рейса →</p></div>';
+    }
+    grid.innerHTML = html;
+}
 function toggleMobileFilters(show) {
     const el = document.getElementById("filtersAside");
     if (!el) return;
@@ -201,7 +336,7 @@ function toggleMultiRouteMode() {
         document.getElementById("multiRoutePanel").style.display = "none";
         document.getElementById("transportPanel").style.display = "block";
         btn.textContent = "🔀 Сложный маршрут";
-        renderResults();
+        if (document.body.dataset.pageId === "results") renderResults();
     }
 }
 
@@ -247,6 +382,7 @@ function removeMultiLeg(idx) {
 
 async function runMultiSearch() {
     const box = document.getElementById("resultsContainer");
+    if (!box) return;
     document.getElementById("calBox").style.display = "none";
     const routeTitle = multiLegs.map(function(l) { return l.from; }).join(" → ")
         + " → " + multiLegs[multiLegs.length - 1].to;
@@ -274,9 +410,11 @@ async function runMultiSearch() {
     buildSidebarFilters();
     applyFiltersAndDraw();
 }
+
 async function runAiTripSearch(e) {
-    e.preventDefault();
+    if (e) e.preventDefault();
     const box = document.getElementById("resultsContainer");
+    if (!box) return;
     const q = document.getElementById("aiQueryInput").value || "На море без визы";
     const budget = parseInt(document.getElementById("aiBudgetInput").value, 10) || 65000;
     const from = document.getElementById("fromCity").value || "Москва";
@@ -533,12 +671,14 @@ function fmtPrice(rubVal) {
 function changeCurrency(newCurr) {
     state.curr = newCurr;
     localStorage.setItem("devavia_curr", newCurr);
-    const pageId = document.body.dataset.pageId || "search";
-    if (pageId === "explore") {
+    const pageId = document.body.dataset.pageId || "home";
+    if (pageId === "home") {
+        renderHomePopularDestinations();
+    } else if (pageId === "explore") {
         updateBudgetFilter(state.maxBudgetRub);
     } else if (pageId === "trips") {
         renderTripsPage();
-    } else if (pageId === "search") {
+    } else if (pageId === "results") {
         renderLiveCalFromOffers();
         applyFiltersAndDraw();
     }
@@ -585,7 +725,9 @@ function switchMode(m) {
         (m === "avia" && state.isMulti) ? "block" : "none";
     document.getElementById("hotelPanel").style.display = m === "hotel" ? "block" : "none";
     document.getElementById("aiTripPanel").style.display = m === "ai" ? "block" : "none";
-    if (!state.isMulti && m !== "ai") renderResults();
+    if (document.body.dataset.pageId === "results" && !state.isMulti && m !== "ai") {
+        renderResults();
+    }
 }
 
 function swapCities() {
@@ -594,7 +736,7 @@ function swapCities() {
     const tmp = f.value;
     f.value = t.value;
     t.value = tmp;
-    renderResults();
+    if (document.body.dataset.pageId === "results") renderResults();
 }
 
 function setSort(s) {
@@ -1312,9 +1454,9 @@ function drawExploreCards() {
 }
 
 function jumpToRoute(f, t, dt) {
-    const pageId = document.body.dataset.pageId || "search";
-    if (pageId !== "search") {
-        let url = "index.html?from=" + encodeURIComponent(f) + "&to=" + encodeURIComponent(t);
+    const pageId = document.body.dataset.pageId || "home";
+    if (pageId !== "results") {
+        let url = "results.html?mode=avia&from=" + encodeURIComponent(f) + "&to=" + encodeURIComponent(t);
         if (dt) url += "&date=" + encodeURIComponent(dt);
         window.location.href = url;
         return;
@@ -1549,7 +1691,7 @@ function closeModals() {
 }
 
 let aiChatHistory = [
-    { role: "bot", text: "Привет! Я — devavia AI 🤖\nПомогу составить маршрут по дням, подскажу, какие карты работают за границей, и подберу билеты. О чём хотите спросить?", city: "" }
+    { role: "bot", text: "Привет! Я devavia AI. Подскажу, куда лучше слетать, какие карты работают на месте и как удобнее добраться из аэропорта. Куда планируете поездку?", city: "" }
 ];
 
 function openAiChat() {
@@ -1564,11 +1706,13 @@ function renderAiChatMessages() {
     for (let i = 0; i < aiChatHistory.length; i++) {
         const m = aiChatHistory[i];
         const cls = m.role === "user" ? "user" : "bot";
-        const formattedText = m.text.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-        html += '<div class="ai-msg ' + cls + '">' + formattedText;
-        if (m.role === "bot" && m.city) {
+        const contentHtml = m.typing
+            ? '<div class="typing-indicator"><span></span><span></span><span></span></div>'
+            : m.text.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+        html += '<div class="ai-msg ' + cls + '">' + contentHtml;
+        if (m.role === "bot" && m.city && !m.typing) {
             html += '<div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border);">';
-            html += '<button type="button" class="btn btn-primary btn-sm" onclick="aiJumpToCity(\'' + m.city + '\')">✈️ Найти билеты в г. ' + m.city + '</button>';
+            html += '<button type="button" class="btn btn-primary btn-sm" onclick="aiJumpToCity(\'' + m.city + '\')">Посмотреть билеты в г. ' + m.city + ' →</button>';
             html += '</div>';
         }
         html += '</div>';
@@ -1594,24 +1738,24 @@ function localAiFallback(text, originCity) {
     const q = text.toLowerCase();
     if (q.includes("стамбул")) {
         return {
-            reply: "✈️ Гид devavia AI по направлению Стамбул:\n\n💳 Оплата: карты РФ не работают, берите наличные доллары/евро или карту UnionPay.\n🚕 Трансфер: метро M11 из аэропорта IST или автобусы Havaist.\n🗺 Маршрут: День 1 — Айя-София и Голубая мечеть; День 2 — Босфор и Галатская башня; День 3 — Кадыкёй.",
+            reply: "Стамбул — отличный выбор на 3–4 дня:\n\n• Оплата: российские карты не сработают, лучше взять наличные доллары или евро и поменять их в городе.\n• Из аэропорта: быстрее всего на метро M11 до станции Gayrettepe или на автобусе Havaist.\n• Что посмотреть: в первый день — площадь Султанахмет и Цистерну Базилика, во второй — паром по Босфору и Галатскую башню, в третий — район Кадыкёй.",
             city: "Стамбул"
         };
     }
     if (q.includes("дуба")) {
         return {
-            reply: "✈️ Гид devavia AI по направлению Дубай:\n\n💳 Оплата: карты МИР не работают, берите наличные доллары или UnionPay (РСХБ/АТБ).\n🚕 Трансфер: красная ветка метро прямо из терминалов 1 и 3 аэропорта DXB.\n🗺 Маршрут: День 1 — Бурдж-Халифа и Dubai Mall; День 2 — пляж JBR и Dubai Marina; День 3 — старый город Дейра.",
+            reply: "По Дубаю расклад такой:\n\n• Оплата: карты МИР не принимают, берите наличные доллары или карту UnionPay (например, РСХБ).\n• Из аэропорта: прямо из терминалов 1 и 3 идёт красная ветка метро.\n• Маршрут: начните с Бурдж-Халифы и фонтанов у Dubai Mall, на второй день выберитесь на пляж JBR и Dubai Marina, а на третий загляните в старый район Дейра.",
             city: "Дубай"
         };
     }
     if (q.includes("ереван")) {
         return {
-            reply: "✈️ Гид devavia AI по направлению Ереван:\n\n💳 Оплата: карты МИР работают в банкоматах ВТБ Армения, удобнее наличные драмы.\n🚕 Трансфер: автобус №201 или Яндекс Go из аэропорта Звартноц.\n🗺 Маршрут: День 1 — Каскад и площадь Республики; День 2 — Гарни и Гегард; День 3 — озеро Севан.",
+            reply: "В Ереван можно лететь даже по внутреннему паспорту РФ:\n\n• Оплата: карты МИР работают в банкоматах ВТБ Армения, но в кафе и такси удобнее платить наличными драмами.\n• Из аэропорта: круглосуточно ходит автобус №201 до центра или можно вызвать Яндекс Go.\n• Маршрут: погуляйте по Каскаду и Северному проспекту, съездите в Гарни и Гегард, а один день оставьте на поездку к озеру Севан.",
             city: "Ереван"
         };
     }
     return {
-        reply: "🌍 Подборка идей вылета из г. " + originCity + " от devavia AI:\n\n1. Стамбул (Турция) — без визы, прямой перелёт ~4.5 часа.\n2. Ереван (Армения) — въезд по паспорту РФ, перелёт ~3.5 часа.\n3. Сочи (Россия) — море и горы без загранпаспорта.\n4. Дубай (ОАЭ) — пляжный отдых и бесплатная виза по прилёте.",
+        reply: "Из г. " + originCity + " сейчас проще и выгоднее всего улететь по этим направлениям:\n\n1. Стамбул — без визы, около 4.5 часов в пути, много рейсов каждый день.\n2. Ереван — можно по обычному паспорту РФ, вкусная кухня и короткий перелёт.\n3. Сочи — море и горы без загранпаспорта.\n4. Дубай — тёплое море и бесплатный штамп по прилёте.",
         city: "Стамбул"
     };
 }
@@ -1626,7 +1770,7 @@ async function submitAiChat(e) {
     const fEl = document.getElementById("fromCity");
     const originCity = (fEl ? fEl.value : "") || "Москва";
     aiChatHistory.push({ role: "user", text: text, city: "" });
-    aiChatHistory.push({ role: "bot", text: "⏳ Анализирую направление и готовлю ответ...", city: "" });
+    aiChatHistory.push({ role: "bot", text: "", city: "", typing: true });
     renderAiChatMessages();
 
     try {
