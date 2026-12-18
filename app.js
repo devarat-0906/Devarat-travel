@@ -49,6 +49,7 @@ let state = {
     exploreTag: "all",
     maxBudgetRub: 50000,
     selectedCalDay: "",
+    mapView: false,
     filters: {
         direct: false,
         withBagPrice: false,
@@ -83,10 +84,41 @@ let rawOffers = [];
 let filteredOffers = [];
 let isLiveSearch = false;
 let exploreOffersCache = [];
+let visibleExploreList = [];
 let currentAlertRoute = "";
 let currentAlertPrice = 0;
+let deferredPwaPrompt = null;
+let exploreLeafletMap = null;
+let exploreMarkersLayer = null;
+
+window.addEventListener("beforeinstallprompt", function(e) {
+    e.preventDefault();
+    deferredPwaPrompt = e;
+    const btn = document.getElementById("installPwaBtn");
+    if (btn) btn.style.display = "inline-flex";
+});
+
+function installPWA() {
+    if (!deferredPwaPrompt) {
+        showToast("Откройте меню браузера и нажмите «На экран Домой»");
+        return;
+    }
+    deferredPwaPrompt.prompt();
+    deferredPwaPrompt.userChoice.then(function() {
+        deferredPwaPrompt = null;
+        const btn = document.getElementById("installPwaBtn");
+        if (btn) btn.style.display = "none";
+    });
+}
+
+function registerServiceWorker() {
+    if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("sw.js").catch(function() {});
+    }
+}
 
 function initApp() {
+    registerServiceWorker();
     const currEl = document.getElementById("currSelect");
     if (currEl) currEl.value = state.curr;
     if (state.dark) {
@@ -107,6 +139,13 @@ function initApp() {
     drawRecentBar();
     renderExplore();
     renderResults();
+}
+
+function toggleMobileFilters(show) {
+    const el = document.getElementById("filtersAside");
+    if (!el) return;
+    if (show) el.classList.add("mob-open");
+    else el.classList.remove("mob-open");
 }
 
 function toggleMultiRouteMode() {
@@ -313,13 +352,30 @@ function handleLogoTap() {
     }, 400);
 }
 
-async function openOwnerStats() {
+function openOwnerStats() {
     const body = document.getElementById("statsBody");
-    body.innerHTML = '<h3>📊 Статистика владельца devavia</h3><p style="font-size:13px; color:var(--text-muted); margin-top:8px;">Загрузка...</p>';
+    let html = '<h3>🔐 Вход в кабинет владельца</h3>';
+    html += '<p style="font-size:12px; color:var(--text-muted); margin:6px 0 14px;">Введите мастер-пароль администратора devavia</p>';
+    html += '<form onsubmit="loadOwnerStatsWithPass(event)">';
+    html += '<div class="form-group"><label>Пароль владельца</label>';
+    html += '<input type="password" id="ownerPassInput" required placeholder="••••••••"></div>';
+    html += '<button type="submit" class="btn btn-primary" style="width:100%;">Открыть статистику</button></form>';
+    body.innerHTML = html;
     document.getElementById("statsModal").classList.add("open");
+}
+
+async function loadOwnerStatsWithPass(e) {
+    e.preventDefault();
+    const passVal = document.getElementById("ownerPassInput").value;
+    const body = document.getElementById("statsBody");
+    body.innerHTML = '<h3>📊 Загрузка аналитики...</h3>';
     try {
-        const res = await fetch(API_URL + "/stats");
+        const res = await fetch(API_URL + "/stats?password=" + encodeURIComponent(passVal));
         const st = await res.json();
+        if (!res.ok) {
+            body.innerHTML = '<h3 style="color:var(--danger);">⛔ ' + (st.detail || "Доступ запрещён") + '</h3>';
+            return;
+        }
         let topHtml = "";
         for (let i = 0; i < (st.top_routes || []).length; i++) {
             const r = st.top_routes[i];
@@ -336,11 +392,10 @@ async function openOwnerStats() {
         html += '</div><h4 style="font-size:13px; margin:10px 0 6px;">Популярные направления:</h4>';
         html += topHtml || '<p style="font-size:12px; color:var(--text-muted);">Пока нет данных</p>';
         body.innerHTML = html;
-    } catch (e) {
+    } catch (err) {
         body.innerHTML = '<h3>📊 Статистика временно недоступна</h3>';
     }
 }
-
 let placeTimer = null;
 function fetchLivePlaces(val) {
     clearTimeout(placeTimer);
@@ -650,11 +705,21 @@ async function renderResults() {
         ];
     } else {
         const hc = document.getElementById("hotelCity").value || "Стамбул";
+        const cIn = document.getElementById("checkInDate").value || tmr;
+        const cOut = document.getElementById("checkOutDate").value || tmr2;
+        const guests = document.getElementById("hotelGuestsSelect") ? document.getElementById("hotelGuestsSelect").value : "2";
         document.getElementById("resHeading").textContent = "Отели: " + hc;
-        rawOffers = [
-            { id: "H1", name: "Grand Hotel devavia " + hc + " 5★", stars: "★★★★★", district: "Центр • Рейтинг 9.5", breakfast: true, freeCancel: true, room: "Делюкс", price: 13400, city: hc },
-            { id: "H2", name: "Апарт-отель «Горизонт» " + hc + " 4★", stars: "★★★★", district: "Деловой центр • Рейтинг 8.9", breakfast: false, freeCancel: true, room: "Студия", price: 6200, city: hc }
-        ];
+        box.innerHTML = '<div class="card-box" style="text-align:center; padding:30px;">🏨 Подбираем лучшие отели в городе ' + hc + '...</div>';
+        try {
+            const hUrl = API_URL + "/hotels?city=" + encodeURIComponent(hc)
+                + "&check_in=" + cIn + "&check_out=" + cOut + "&adults=" + guests;
+            const res = await fetch(hUrl);
+            const data = await res.json();
+            rawOffers = data.hotels || [];
+            isLiveSearch = data.mode === "live";
+        } catch (e) {
+            rawOffers = [];
+        }
     }
 
     renderLiveCalFromOffers();
@@ -685,13 +750,13 @@ function toggleFavorite(idx, event) {
     } else {
         state.favorites.unshift({
             key: key,
-            route: it.from + " → " + it.to,
-            carrier: it.carrier,
-            dep: it.dep,
+            route: it.name ? ("🏨 " + it.name) : (it.from + " → " + it.to),
+            carrier: it.carrier || it.district,
+            dep: it.dep || "Заезд",
             priceRub: it.price,
             buyUrl: it.buyUrl || ""
         });
-        showToast("❤️ Рейс сохранён во вкладку «Билеты»!");
+        showToast("❤️ Сохранено во вкладку «Билеты»!");
     }
     localStorage.setItem("devavia_favorites", JSON.stringify(state.favorites));
     applyFiltersAndDraw();
@@ -743,7 +808,7 @@ function applyFiltersAndDraw() {
     }
 
     filteredOffers = list;
-    const classLabel = state.cabin === "biz" ? " • Бизнес-класс" : "";
+    const classLabel = (state.mode === "avia" && state.cabin === "biz") ? " • Бизнес-класс" : "";
     document.getElementById("resSub").textContent = "Найдено: " + list.length + (isLiveSearch ? " • Живой эфир API" : "") + classLabel;
 
     let minDirectPrice = Infinity;
@@ -755,11 +820,26 @@ function applyFiltersAndDraw() {
     for (let i = 0; i < list.length; i++) {
         const it = list[i];
         if (state.mode === "hotel") {
-            html += '<div class="avs-card-wrap"><div class="avs-card" onclick="bookItem(' + i + ')">';
-            html += '<div class="avs-top"><div><div class="avs-price">' + fmtPrice(it.price) + '</div>';
-            html += '<div class="avs-bag-line"><strong>🏨 ' + it.name + '</strong> • ' + it.stars + '</div>';
-            html += '<div class="avs-bag-line">📍 ' + it.district + '</div></div>';
-            html += '<button class="btn btn-primary btn-sm">Забронировать</button></div></div></div>';
+            const heartIcon = isFav(it) ? "❤️" : "🤍";
+            const imgTag = it.photo
+                ? '<img class="hotel-thumb" src="' + it.photo + '" alt="' + it.name + '" onerror="this.style.display=\'none\'">'
+                : '<div class="hotel-thumb" style="display:flex;align-items:center;justify-content:center;font-size:32px;">🏨</div>';
+            html += '<div class="avs-card-wrap">';
+            if (i === 0) html += '<div class="avs-ribbon rib-green">Лучшая цена</div>';
+            html += '<div class="avs-card" onclick="bookItem(' + i + ')">';
+            html += '<div class="hotel-card-grid">' + imgTag;
+            html += '<div><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">';
+            html += '<div><div style="font-size:17px;font-weight:800;">' + it.name + '</div>';
+            html += '<div style="color:var(--copper);font-size:13px;margin:2px 0;">' + it.stars + '</div></div>';
+            html += '<button class="icon-circle-btn" onclick="toggleFavorite(' + i + ', event)">' + heartIcon + '</button></div>';
+            html += '<div style="font-size:12px;color:var(--text-muted);margin:6px 0;">📍 ' + it.district + '</div>';
+            html += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">';
+            if (it.breakfast) html += '<span class="avs-bag-pill">🍳 Завтрак включён</span>';
+            html += '<span class="avs-bag-pill">✓ Бесплатная отмена</span></div>';
+            html += '<div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border);">';
+            html += '<div class="avs-price" style="font-size:21px;">' + fmtPrice(it.price) + '</div>';
+            html += '<button class="btn btn-primary btn-sm">Забронировать ↗</button></div>';
+            html += '</div></div></div></div>';
         } else {
             const heartIcon = isFav(it) ? "❤️" : "🤍";
             const finalRub = calcFinalRub(it.price);
@@ -813,25 +893,37 @@ function applyFiltersAndDraw() {
             html += '</div>' + extraNote + '</div></div>';
         }
     }
-    box.innerHTML = html || '<div class="card-box" style="text-align:center; margin-top:16px;">По выбранным фильтрам рейсов нет.</div>';
+    box.innerHTML = html || '<div class="card-box" style="text-align:center; margin-top:16px;">По выбранным фильтрам вариантов нет.</div>';
 }
 
 function shareFlight(idx, event) {
     if (event) event.stopPropagation();
     const it = filteredOffers[idx];
     if (!it) return;
-    const text = "✈️ Рейс на devavia: " + it.from + " → " + it.to + " (" + it.carrier + "), вылет в " + it.dep + ", цена " + fmtPrice(calcFinalRub(it.price));
+    const text = "✈️ Найдено на devavia: " + it.from + " → " + it.to + " (" + it.carrier + "), вылет в " + it.dep + ", цена " + fmtPrice(calcFinalRub(it.price));
     if (navigator.share) {
         navigator.share({ title: "Билет на devavia", text: text }).catch(function() {});
     } else if (navigator.clipboard) {
         navigator.clipboard.writeText(text);
-        showToast("📤 Информация о рейсе скопирована!");
+        showToast("📤 Информация скопирована!");
     }
 }
 
 function bookItem(idx) {
     const offer = filteredOffers[idx];
     if (!offer) return;
+
+    if (state.mode === "hotel" && offer.buyUrl) {
+        fetch(API_URL + "/track", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ event_type: "partner_click", route: "Отель: " + offer.name })
+        }).catch(function() {});
+        window.open(offer.buyUrl, "_blank");
+        showToast("Переходим к бронированию отеля...");
+        return;
+    }
+
     const modalBox = document.getElementById("bookingModalBox");
     const body = document.getElementById("bookingBody");
     body.innerHTML = "";
@@ -993,6 +1085,49 @@ function proceedPartnerBuy(idx) {
     showToast("Переходим к официальной оплате билета...");
 }
 
+function toggleExploreMapView() {
+    state.mapView = !state.mapView;
+    const btn = document.getElementById("toggleMapViewBtn");
+    const mapBox = document.getElementById("exploreMapBox");
+    const gridBox = document.getElementById("exploreGrid");
+    if (state.mapView) {
+        btn.textContent = "📋 Списком";
+        mapBox.style.display = "block";
+        gridBox.style.display = "none";
+        drawExploreMapPins();
+    } else {
+        btn.textContent = "🗺 Карта цен";
+        mapBox.style.display = "none";
+        gridBox.style.display = "grid";
+    }
+}
+
+function drawExploreMapPins() {
+    if (typeof L === "undefined") return;
+    const mapBox = document.getElementById("exploreMapBox");
+    if (!mapBox || mapBox.style.display === "none") return;
+
+    if (!exploreLeafletMap) {
+        exploreLeafletMap = L.map("exploreMapBox").setView([43.0, 48.0], 3);
+        L.tileLayer("https://{s}about:sanitized{z}/{x}/{y}{r}.png", {
+            attribution: "&copy; OpenStreetMap"
+        }).addTo(exploreLeafletMap);
+        exploreMarkersLayer = L.layerGroup().addTo(exploreLeafletMap);
+    }
+    setTimeout(function() { exploreLeafletMap.invalidateSize(); }, 100);
+    exploreMarkersLayer.clearLayers();
+
+    for (let i = 0; i < visibleExploreList.length; i++) {
+        const o = visibleExploreList[i];
+        if (!o.lat || !o.lon) continue;
+        const pinHtml = '<div class="map-price-pin">' + o.to + '<span>' + fmtPrice(o.price) + '</span></div>';
+        const icon = L.divIcon({ className: "", html: pinHtml, iconSize: [110, 38], iconAnchor: [55, 19] });
+        const marker = L.marker([o.lat, o.lon], { icon: icon });
+        marker.on("click", function() { openExploreCard(i); });
+        marker.addTo(exploreMarkersLayer);
+    }
+}
+
 function setExploreTag(tag) {
     state.exploreTag = tag;
     const chips = document.querySelectorAll(".chip-btn");
@@ -1027,7 +1162,6 @@ async function renderExplore() {
     drawExploreCards();
 }
 
-let visibleExploreList = [];
 function openExploreCard(idx) {
     const o = visibleExploreList[idx];
     if (!o) return;
@@ -1049,6 +1183,8 @@ function drawExploreCards() {
         return true;
     });
 
+    if (state.mapView) drawExploreMapPins();
+
     if (visibleExploreList.length > 0) {
         let html = "";
         for (let i = 0; i < visibleExploreList.length; i++) {
@@ -1066,6 +1202,7 @@ function drawExploreCards() {
 
     grid.innerHTML = '<div class="card-box" style="grid-column:1/-1; text-align:center;">По выбранному бюджету (' + fmtPrice(state.maxBudgetRub) + ') направлений не найдено.</div>';
 }
+
 function jumpToRoute(f, t, dt) {
     state.isMulti = false;
     document.getElementById("toggleMultiBtn").textContent = "🔀 Сложный маршрут";
@@ -1093,14 +1230,14 @@ function renderTripsPage() {
 
     const favBox = document.getElementById("favsPageContainer");
     if (state.favorites.length > 0) {
-        let fHtml = '<h3 style="font-size:17px; margin-bottom:10px;">❤️ Сохранённые рейсы (' + state.favorites.length + ')</h3>';
+        let fHtml = '<h3 style="font-size:17px; margin-bottom:10px;">❤️ Сохранённые варианты (' + state.favorites.length + ')</h3>';
         for (let i = 0; i < state.favorites.length; i++) {
             const fv = state.favorites[i];
             fHtml += '<div class="card-box" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">';
-            fHtml += '<div><strong>' + fv.route + '</strong><div style="font-size:12px; color:var(--text-muted);">' + fv.carrier + ' • Вылет ' + fv.dep + '</div></div>';
+            fHtml += '<div><strong>' + fv.route + '</strong><div style="font-size:12px; color:var(--text-muted);">' + fv.carrier + ' • ' + fv.dep + '</div></div>';
             fHtml += '<div style="display:flex; gap:8px; align-items:center;"><strong style="color:var(--copper);">' + fmtPrice(fv.priceRub) + '</strong>';
             if (fv.buyUrl) {
-                fHtml += '<a href="' + fv.buyUrl + '" target="_blank" class="btn btn-primary btn-sm">Купить ↗</a>';
+                fHtml += '<a href="' + fv.buyUrl + '" target="_blank" class="btn btn-primary btn-sm">Открыть ↗</a>';
             }
             fHtml += '</div></div>';
         }
@@ -1207,10 +1344,3 @@ if (document.readyState === "loading") {
 } else {
     initApp();
 }
-function toggleMobileFilters(show) {
-    const el = document.getElementById("filtersAside");
-    if (!el) return;
-    if (show) el.classList.add("mob-open");
-    else el.classList.remove("mob-open");
-}
-
