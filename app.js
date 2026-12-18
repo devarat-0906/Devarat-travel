@@ -146,19 +146,37 @@ function initApp() {
         const tb = document.getElementById("themeBtn");
         if (tb) tb.textContent = "☀️";
     }
-    const d1 = document.getElementById("dateFrom");
-    const c1 = document.getElementById("checkInDate");
-    const c2 = document.getElementById("checkOutDate");
-    if (d1) d1.value = tmr;
-    if (c1) c1.value = tmr;
-    if (c2) {
-        c2.value = new Date(Date.now() + 86400000 * 14).toISOString().split("T")[0];
-    }
 
     renderAuthBtn();
-    drawRecentBar();
-    renderExplore();
-    renderResults();
+
+    const pageId = document.body.dataset.pageId || "search";
+    if (pageId === "search") {
+        const params = new URLSearchParams(window.location.search);
+        const qFrom = params.get("from");
+        const qTo = params.get("to");
+        const qDate = params.get("date");
+
+        const fEl = document.getElementById("fromCity");
+        const tEl = document.getElementById("toCity");
+        const d1 = document.getElementById("dateFrom");
+        const c1 = document.getElementById("checkInDate");
+        const c2 = document.getElementById("checkOutDate");
+
+        if (qFrom && fEl) fEl.value = qFrom;
+        if (qTo && tEl) tEl.value = qTo;
+        if (d1) d1.value = qDate || tmr;
+        if (c1) c1.value = qDate || tmr;
+        if (c2) {
+            c2.value = new Date(Date.now() + 86400000 * 14).toISOString().split("T")[0];
+        }
+
+        drawRecentBar();
+        renderResults();
+    } else if (pageId === "explore") {
+        renderExplore();
+    } else if (pageId === "trips") {
+        renderTripsPage();
+    }
 }
 
 function toggleMobileFilters(show) {
@@ -312,8 +330,10 @@ async function runAiTripSearch(e) {
 }
 
 function openAlertModal() {
-    const from = document.getElementById("fromCity").value || "Москва";
-    const to = document.getElementById("toCity").value || "Ереван";
+    const fromEl = document.getElementById("fromCity");
+    const toEl = document.getElementById("toCity");
+    const from = fromEl ? fromEl.value : "Москва";
+    const to = toEl ? toEl.value : "Ереван";
     currentAlertRoute = from + " → " + to;
     currentAlertPrice = (filteredOffers.length > 0) ? filteredOffers[0].price : 15000;
     const suggestedRub = Math.round(currentAlertPrice * 0.9);
@@ -357,7 +377,7 @@ async function submitPriceAlert(e) {
     });
     localStorage.setItem("devavia_alerts", JSON.stringify(state.alerts));
     closeModals();
-    showToast("🔔 Подписка сохранена! Доступна во вкладке «Билеты»");
+    showToast("🔔 Подписка сохранена! Доступна на странице «Мои поездки»");
 }
 function updatePaxAndClass(val) {
     const parts = val.split("_");
@@ -413,22 +433,23 @@ function drawRecentBar() {
 
 let logoTapCount = 0;
 let logoTapTimer = null;
-function handleLogoTap() {
+function handleLogoTap(e) {
     logoTapCount++;
     clearTimeout(logoTapTimer);
     if (logoTapCount >= 5) {
+        if (e) e.preventDefault();
         logoTapCount = 0;
         openOwnerStats();
         return;
     }
     logoTapTimer = setTimeout(function() {
         logoTapCount = 0;
-        openPage("search");
-    }, 400);
+    }, 450);
 }
 
 function openOwnerStats() {
     const body = document.getElementById("statsBody");
+    if (!body) return;
     let html = '<h3>🔐 Вход в кабинет владельца</h3>';
     html += '<p style="font-size:12px; color:var(--text-muted); margin:6px 0 14px;">Введите мастер-пароль администратора devavia</p>';
     html += '<form onsubmit="loadOwnerStatsWithPass(event)">';
@@ -489,6 +510,7 @@ function fetchLivePlaces(val) {
             const list = await res.json();
             if (list && list.length > 0) {
                 const dl = document.getElementById("citiesList");
+                if (!dl) return;
                 let opts = "";
                 for (let i = 0; i < list.length; i++) {
                     opts += '<option value="' + list[i].name + '">' + list[i].name
@@ -509,9 +531,15 @@ function fmtPrice(rubVal) {
 function changeCurrency(newCurr) {
     state.curr = newCurr;
     localStorage.setItem("devavia_curr", newCurr);
-    updateBudgetFilter(state.maxBudgetRub);
-    renderLiveCalFromOffers();
-    applyFiltersAndDraw();
+    const pageId = document.body.dataset.pageId || "search";
+    if (pageId === "explore") {
+        updateBudgetFilter(state.maxBudgetRub);
+    } else if (pageId === "trips") {
+        renderTripsPage();
+    } else if (pageId === "search") {
+        renderLiveCalFromOffers();
+        applyFiltersAndDraw();
+    }
 }
 
 function showToast(msg) {
@@ -524,29 +552,16 @@ function showToast(msg) {
 
 function toggleTheme() {
     state.dark = !state.dark;
+    const tb = document.getElementById("themeBtn");
     if (state.dark) {
         document.documentElement.setAttribute("data-theme", "dark");
-        document.getElementById("themeBtn").textContent = "☀️";
+        if (tb) tb.textContent = "☀️";
         localStorage.setItem("devavia_theme", "dark");
     } else {
         document.documentElement.removeAttribute("data-theme");
-        document.getElementById("themeBtn").textContent = "🌙";
+        if (tb) tb.textContent = "🌙";
         localStorage.setItem("devavia_theme", "light");
     }
-}
-
-function openPage(pageName) {
-    const views = document.querySelectorAll(".page-view");
-    for (let i = 0; i < views.length; i++) views[i].classList.remove("active");
-    document.getElementById("page-" + pageName).classList.add("active");
-
-    const btns = document.querySelectorAll(".nav-tab, .mob-nav-btn");
-    for (let i = 0; i < btns.length; i++) {
-        btns[i].classList.toggle("active", btns[i].dataset.page === pageName);
-    }
-    if (pageName === "trips") renderTripsPage();
-    if (pageName === "explore") renderExplore();
-    window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function switchMode(m) {
@@ -560,7 +575,8 @@ function switchMode(m) {
         tabs[i].classList.toggle("active", tabs[i].dataset.mode === m);
     }
     const words = { avia: "авиабилетов", train: "Ж/Д билетов", hotel: "отелей", ai: "туров с ИИ" };
-    document.getElementById("heroWord").textContent = words[m] || "авиабилетов";
+    const hw = document.getElementById("heroWord");
+    if (hw) hw.textContent = words[m] || "авиабилетов";
     document.getElementById("transportPanel").style.display =
         (m === "avia" && !state.isMulti) || m === "train" ? "block" : "none";
     document.getElementById("multiRoutePanel").style.display =
@@ -759,6 +775,7 @@ function runSearch(e) {
 
 async function renderResults() {
     const box = document.getElementById("resultsContainer");
+    if (!box) return;
     const from = document.getElementById("fromCity").value || "Москва";
     const to = document.getElementById("toCity").value || "Ереван";
     const dt = document.getElementById("dateFrom").value || tmr;
@@ -841,7 +858,7 @@ function toggleFavorite(idx, event) {
             priceRub: it.price,
             buyUrl: it.buyUrl || ""
         });
-        showToast("❤️ Сохранено во вкладку «Билеты»!");
+        showToast("❤️ Сохранено на страницу «Мои поездки»!");
     }
     localStorage.setItem("devavia_favorites", JSON.stringify(state.favorites));
     applyFiltersAndDraw();
@@ -849,6 +866,7 @@ function toggleFavorite(idx, event) {
 
 function applyFiltersAndDraw() {
     const box = document.getElementById("resultsContainer");
+    if (!box) return;
     let list = rawOffers.slice();
 
     if (state.mode === "hotel") {
@@ -1124,7 +1142,7 @@ function bookItem(idx) {
         }
         localStorage.setItem("devarat_travel_bookings", JSON.stringify(state.bookings));
         closeModals();
-        showToast("Билет оформлен! Доступен во вкладке «Билеты»");
+        showToast("Билет оформлен! Доступен на странице «Мои поездки»");
     };
 
     const g1 = document.createElement("div"); g1.className = "form-group";
@@ -1232,9 +1250,12 @@ function updateBudgetFilter(rubVal) {
 async function renderExplore() {
     const grid = document.getElementById("exploreGrid");
     if (!grid) return;
-    const fromCity = document.getElementById("fromCity").value || "Москва";
-    document.getElementById("exploreOriginTitle").textContent = fromCity;
-    document.getElementById("budgetValLabel").textContent = fmtPrice(state.maxBudgetRub);
+    const fromInput = document.getElementById("exploreOriginInput") || document.getElementById("fromCity");
+    const fromCity = (fromInput ? fromInput.value : "") || "Москва";
+    const titleEl = document.getElementById("exploreOriginTitle");
+    if (titleEl) titleEl.textContent = fromCity;
+    const lbl = document.getElementById("budgetValLabel");
+    if (lbl) lbl.textContent = fmtPrice(state.maxBudgetRub);
     grid.innerHTML = '<div class="card-box" style="grid-column:1/-1; text-align:center;">🌍 Загружаем лучшие направления мира...</div>';
 
     try {
@@ -1289,12 +1310,19 @@ function drawExploreCards() {
 }
 
 function jumpToRoute(f, t, dt) {
+    const pageId = document.body.dataset.pageId || "search";
+    if (pageId !== "search") {
+        let url = "index.html?from=" + encodeURIComponent(f) + "&to=" + encodeURIComponent(t);
+        if (dt) url += "&date=" + encodeURIComponent(dt);
+        window.location.href = url;
+        return;
+    }
     state.isMulti = false;
-    document.getElementById("toggleMultiBtn").textContent = "🔀 Сложный маршрут";
+    const btn = document.getElementById("toggleMultiBtn");
+    if (btn) btn.textContent = "🔀 Сложный маршрут";
     document.getElementById("fromCity").value = f;
     document.getElementById("toCity").value = t;
     if (dt) document.getElementById("dateFrom").value = dt;
-    openPage("search");
     switchMode("avia");
 }
 
@@ -1344,6 +1372,7 @@ async function checkFlightStatusUI(e) {
 function renderTripsPage() {
     renderChecklist();
     const alertBox = document.getElementById("alertsPageContainer");
+    if (!alertBox) return;
     if (state.alerts.length > 0) {
         let aHtml = '<h3 style="font-size:17px; margin-bottom:10px;">🔔 Отслеживаемые цены (' + state.alerts.length + ')</h3>';
         for (let i = 0; i < state.alerts.length; i++) {
@@ -1377,7 +1406,7 @@ function renderTripsPage() {
 
     const box = document.getElementById("tripsPageContainer");
     if (state.bookings.length === 0) {
-        box.innerHTML = '<div class="card-box" style="text-align:center; padding:36px;">У вас пока нет оформленных билетов.<br><button class="btn btn-primary btn-sm" style="margin-top:12px;" onclick="openPage(\'search\')">Найти билеты</button></div>';
+        box.innerHTML = '<div class="card-box" style="text-align:center; padding:36px;">У вас пока нет оформленных билетов.<br><a href="index.html" class="btn btn-primary btn-sm" style="margin-top:12px;">Найти билеты</a></div>';
         return;
     }
     let html = '<h3 style="font-size:17px; margin-bottom:10px;">🎫 Оформленные маршрут-квитанции</h3>';
@@ -1403,12 +1432,13 @@ function renderAuthBtn() {
 
 function openAuth(mode) {
     const body = document.getElementById("authBody");
+    if (!body) return;
     body.innerHTML = "";
     if (mode === "profile" && state.user) {
         const h = document.createElement("h3"); h.textContent = state.user.name;
         const p = document.createElement("p"); p.style.fontSize = "13px"; p.style.color = "var(--text-muted)"; p.style.marginBottom = "16px"; p.textContent = state.user.email;
         const bTrips = document.createElement("button"); bTrips.className = "btn btn-outline"; bTrips.style.width = "100%"; bTrips.style.marginBottom = "10px"; bTrips.textContent = "Открыть мои билеты, подписки и закладки";
-        bTrips.onclick = function() { closeModals(); openPage("trips"); };
+        bTrips.onclick = function() { window.location.href = "trips.html"; };
         const bOut = document.createElement("button"); bOut.className = "btn btn-outline"; bOut.style.width = "100%"; bOut.style.color = "var(--danger)"; bOut.textContent = "Выйти";
         bOut.onclick = function() { state.user = null; localStorage.removeItem("devarat_travel_user"); closeModals(); renderAuthBtn(); showToast("Вы вышли"); };
         body.append(h, p, bTrips, bOut);
@@ -1468,11 +1498,6 @@ function closeModals() {
     for (let i = 0; i < m.length; i++) m[i].classList.remove("open");
 }
 
-if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initApp);
-} else {
-    initApp();
-}
 let aiChatHistory = [
     { role: "bot", text: "Привет! Я — devavia AI 🤖\nПомогу составить маршрут по дням, подскажу, какие карты работают за границей, и подберу билеты. О чём хотите спросить?", city: "" }
 ];
@@ -1503,7 +1528,8 @@ function renderAiChatMessages() {
 }
 
 function aiJumpToCity(targetCity) {
-    const from = document.getElementById("fromCity").value || "Москва";
+    const fEl = document.getElementById("fromCity");
+    const from = (fEl ? fEl.value : "") || "Москва";
     closeModals();
     jumpToRoute(from, targetCity, "");
 }
@@ -1514,6 +1540,32 @@ function sendQuickAi(text) {
     submitAiChat(null);
 }
 
+function localAiFallback(text, originCity) {
+    const q = text.toLowerCase();
+    if (q.includes("стамбул")) {
+        return {
+            reply: "✈️ Гид devavia AI по направлению Стамбул:\n\n💳 Оплата: карты РФ не работают, берите наличные доллары/евро или карту UnionPay.\n🚕 Трансфер: метро M11 из аэропорта IST или автобусы Havaist.\n🗺 Маршрут: День 1 — Айя-София и Голубая мечеть; День 2 — Босфор и Галатская башня; День 3 — Кадыкёй.",
+            city: "Стамбул"
+        };
+    }
+    if (q.includes("дуба")) {
+        return {
+            reply: "✈️ Гид devavia AI по направлению Дубай:\n\n💳 Оплата: карты МИР не работают, берите наличные доллары или UnionPay (РСХБ/АТБ).\n🚕 Трансфер: красная ветка метро прямо из терминалов 1 и 3 аэропорта DXB.\n🗺 Маршрут: День 1 — Бурдж-Халифа и Dubai Mall; День 2 — пляж JBR и Dubai Marina; День 3 — старый город Дейра.",
+            city: "Дубай"
+        };
+    }
+    if (q.includes("ереван")) {
+        return {
+            reply: "✈️ Гид devavia AI по направлению Ереван:\n\n💳 Оплата: карты МИР работают в банкоматах ВТБ Армения, удобнее наличные драмы.\n🚕 Трансфер: автобус №201 или Яндекс Go из аэропорта Звартноц.\n🗺 Маршрут: День 1 — Каскад и площадь Республики; День 2 — Гарни и Гегард; День 3 — озеро Севан.",
+            city: "Ереван"
+        };
+    }
+    return {
+        reply: "🌍 Подборка идей вылета из г. " + originCity + " от devavia AI:\n\n1. Стамбул (Турция) — без визы, прямой перелёт ~4.5 часа.\n2. Ереван (Армения) — въезд по паспорту РФ, перелёт ~3.5 часа.\n3. Сочи (Россия) — море и горы без загранпаспорта.\n4. Дубай (ОАЭ) — пляжный отдых и бесплатная виза по прилёте.",
+        city: "Стамбул"
+    };
+}
+
 async function submitAiChat(e) {
     if (e) e.preventDefault();
     const inp = document.getElementById("aiChatInput");
@@ -1521,7 +1573,8 @@ async function submitAiChat(e) {
     if (!text) return;
     inp.value = "";
 
-    const originCity = document.getElementById("fromCity").value || "Москва";
+    const fEl = document.getElementById("fromCity");
+    const originCity = (fEl ? fEl.value : "") || "Москва";
     aiChatHistory.push({ role: "user", text: text, city: "" });
     aiChatHistory.push({ role: "bot", text: "⏳ Анализирую направление и готовлю ответ...", city: "" });
     renderAiChatMessages();
@@ -1534,19 +1587,22 @@ async function submitAiChat(e) {
         });
         const data = await res.json();
         aiChatHistory.pop();
-        aiChatHistory.push({
-            role: "bot",
-            text: data.reply || "Не удалось получить ответ.",
-            city: data.suggested_city || ""
-        });
+        if (res.ok && data.reply) {
+            aiChatHistory.push({ role: "bot", text: data.reply, city: data.suggested_city || "" });
+        } else {
+            const fb = localAiFallback(text, originCity);
+            aiChatHistory.push({ role: "bot", text: fb.reply, city: fb.city });
+        }
     } catch (err) {
         aiChatHistory.pop();
-        aiChatHistory.push({
-            role: "bot",
-            text: "⚠️ Сервер временно недоступен. Попробуйте через пару секунд.",
-            city: ""
-        });
+        const fb = localAiFallback(text, originCity);
+        aiChatHistory.push({ role: "bot", text: fb.reply, city: fb.city });
     }
     renderAiChatMessages();
 }
 
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initApp);
+} else {
+    initApp();
+}
