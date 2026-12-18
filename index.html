@@ -291,6 +291,15 @@
             .dest-grid { grid-template-columns: 1fr; gap: 12px; }
             #exploreMapBox { height: 340px; }
         }
+                .ai-fab { position: fixed; right: 18px; bottom: 82px; z-index: 60; background: var(--gradient); color: #fff; border: none; border-radius: 99px; padding: 12px 18px; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 24px rgba(200, 122, 69, 0.4); display: flex; align-items: center; gap: 7px; }
+        [data-theme="dark"] .ai-fab { color: #09090B; }
+        .ai-chat-msgs { display: flex; flex-direction: column; gap: 10px; max-height: 340px; overflow-y: auto; padding: 8px 2px; margin: 10px 0; }
+        .ai-msg { padding: 10px 13px; border-radius: 14px; font-size: 13px; line-height: 1.45; white-space: pre-line; max-width: 88%; }
+        .ai-msg.bot { background: var(--bg-subtle); border: 1px solid var(--border); align-self: flex-start; }
+        .ai-msg.user { background: var(--gradient); color: #fff; align-self: flex-end; font-weight: 600; }
+        [data-theme="dark"] .ai-msg.user { color: #09090B; }
+        .ai-quick-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+
     </style>
 </head>
 <body>
@@ -579,7 +588,33 @@
     <div class="modal-backdrop" id="alertModal" onclick="if(event.target===this) closeModals()">
         <div class="modal"><button class="modal-close" onclick="closeModals()">✕</button><div id="alertBody"></div></div>
     </div>
+    <button type="button" class="ai-fab" onclick="openAiChat()">🤖 devavia AI</button>
 
-    <script src="app.js?v=8"></script>
+    <div class="modal-backdrop" id="aiChatModal" onclick="if(event.target===this) closeModals()">
+        <div class="modal" style="max-width:500px;">
+            <button class="modal-close" onclick="closeModals()">✕</button>
+            <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:22px;">🤖</span>
+                <div>
+                    <h3 style="font-size:17px;">devavia AI — Тревел-консьерж</h3>
+                    <div style="font-size:11px; color:var(--text-muted);">Маршруты по дням, карты, визы и подбор рейсов</div>
+                </div>
+            </div>
+            <div class="ai-chat-msgs" id="aiChatMessages"></div>
+            <div class="ai-quick-chips">
+                <button type="button" class="recent-chip" onclick="sendQuickAi('Маршрут по Стамбулу на 3 дня')">🗺 Гид по Стамбулу</button>
+                <button type="button" class="recent-chip" onclick="sendQuickAi('Какие карты работают в Дубае?')">💳 Карты в Дубае</button>
+                <button type="button" class="recent-chip" onclick="sendQuickAi('Куда полететь на море без визы?')">🏖 Море без визы</button>
+            </div>
+            <form style="display:flex; gap:8px;" onsubmit="submitAiChat(event)">
+                <input type="text" id="aiChatInput" placeholder="Спросите ИИ о поездке..." required style="flex:1; background:var(--bg-subtle); border:1px solid var(--border); border-radius:10px; padding:10px 12px; color:var(--text-main); font-size:14px; outline:none;">
+                <button type="submit" class="btn btn-primary btn-sm">Отправить</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js?v=9"></script>
+
+    <script src="app.js?v=9"></script>
 </body>
 </html>
