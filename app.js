@@ -1473,3 +1473,80 @@ if (document.readyState === "loading") {
 } else {
     initApp();
 }
+let aiChatHistory = [
+    { role: "bot", text: "Привет! Я — devavia AI 🤖\nПомогу составить маршрут по дням, подскажу, какие карты работают за границей, и подберу билеты. О чём хотите спросить?", city: "" }
+];
+
+function openAiChat() {
+    renderAiChatMessages();
+    document.getElementById("aiChatModal").classList.add("open");
+}
+
+function renderAiChatMessages() {
+    const box = document.getElementById("aiChatMessages");
+    if (!box) return;
+    let html = "";
+    for (let i = 0; i < aiChatHistory.length; i++) {
+        const m = aiChatHistory[i];
+        const cls = m.role === "user" ? "user" : "bot";
+        const formattedText = m.text.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+        html += '<div class="ai-msg ' + cls + '">' + formattedText;
+        if (m.role === "bot" && m.city) {
+            html += '<div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border);">';
+            html += '<button type="button" class="btn btn-primary btn-sm" onclick="aiJumpToCity(\'' + m.city + '\')">✈️ Найти билеты в г. ' + m.city + '</button>';
+            html += '</div>';
+        }
+        html += '</div>';
+    }
+    box.innerHTML = html;
+    box.scrollTop = box.scrollHeight;
+}
+
+function aiJumpToCity(targetCity) {
+    const from = document.getElementById("fromCity").value || "Москва";
+    closeModals();
+    jumpToRoute(from, targetCity, "");
+}
+
+function sendQuickAi(text) {
+    const inp = document.getElementById("aiChatInput");
+    if (inp) inp.value = text;
+    submitAiChat(null);
+}
+
+async function submitAiChat(e) {
+    if (e) e.preventDefault();
+    const inp = document.getElementById("aiChatInput");
+    const text = (inp ? inp.value : "").trim();
+    if (!text) return;
+    inp.value = "";
+
+    const originCity = document.getElementById("fromCity").value || "Москва";
+    aiChatHistory.push({ role: "user", text: text, city: "" });
+    aiChatHistory.push({ role: "bot", text: "⏳ Анализирую направление и готовлю ответ...", city: "" });
+    renderAiChatMessages();
+
+    try {
+        const res = await fetch(API_URL + "/ai-chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: text, origin_city: originCity })
+        });
+        const data = await res.json();
+        aiChatHistory.pop();
+        aiChatHistory.push({
+            role: "bot",
+            text: data.reply || "Не удалось получить ответ.",
+            city: data.suggested_city || ""
+        });
+    } catch (err) {
+        aiChatHistory.pop();
+        aiChatHistory.push({
+            role: "bot",
+            text: "⚠️ Сервер временно недоступен. Попробуйте через пару секунд.",
+            city: ""
+        });
+    }
+    renderAiChatMessages();
+}
+
