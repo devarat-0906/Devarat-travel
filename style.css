@@ -280,3 +280,83 @@ header { position: sticky; top: 0; z-index: 40; background: rgba(255, 255, 255, 
     .ai-fab { bottom: 76px; right: 12px; padding: 10px 14px; font-size: 13px; }
 }
 
+/* === ЖИВЫЕ АНИМАЦИИ И МИКРО-ВЗАИМОДЕЙСТВИЯ === */
+@keyframes cardReveal {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes modalPop {
+    from { opacity: 0; transform: scale(0.96) translateY(8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes softFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+
+@keyframes typingDots {
+    0%, 80%, 100% { opacity: 0.25; transform: scale(0.85); }
+    40% { opacity: 1; transform: scale(1.15); }
+}
+
+.avs-card-wrap, .dest-card, .ai-bundle-card {
+    animation: cardReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.avs-card-wrap:nth-child(2), .dest-card:nth-child(2) { animation-delay: 0.05s; }
+.avs-card-wrap:nth-child(3), .dest-card:nth-child(3) { animation-delay: 0.1s; }
+.avs-card-wrap:nth-child(4), .dest-card:nth-child(4) { animation-delay: 0.15s; }
+.avs-card-wrap:nth-child(5), .dest-card:nth-child(5) { animation-delay: 0.2s; }
+
+.modal-backdrop.open .modal {
+    animation: modalPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.avs-path-top span:first-child {
+    display: inline-block;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.avs-card:hover .avs-path-top span:first-child {
+    transform: translateX(10px) translateY(-2px);
+}
+
+.btn-primary {
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.18s ease, box-shadow 0.2s ease;
+}
+.btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 7px 20px rgba(200, 122, 69, 0.35);
+}
+.btn-primary:active {
+    transform: scale(0.98);
+}
+
+.ai-fab {
+    animation: softFloat 3.6s ease-in-out infinite;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.ai-fab:hover {
+    animation-play-state: paused;
+    transform: translateY(-2px) scale(1.03);
+}
+
+.typing-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 2px;
+}
+.typing-indicator span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--copper);
+    display: inline-block;
+    animation: typingDots 1.2s infinite ease-in-out;
+}
+.typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+.typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
