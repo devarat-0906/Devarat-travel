@@ -13,8 +13,8 @@
     <meta name="theme-color" content="#C87A45">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 120 110'%3E%3Crect width='120' height='110' rx='24' fill='%23121215'/%3E%3Cpath d='M66 10V45C62 39 54 36 46 36C29.4 36 16 49.4 16 66C16 74.8 19.8 82.7 25.8 88.2L32.5 81.5C28.3 77.6 25.5 72.1 25.5 66C25.5 54.7 34.7 45.5 46 45.5C57.3 45.5 66.5 54.7 66.5 66L98 97.5L105 90.5L75.5 61V17L66 10Z' fill='%23D98A54'/%3E%3Cpath d='M32 88L53 60L64 74L71 66L88 88H76L69 78L62 86L53 73L41 88H32Z' fill='%23D98A54'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="style.css?v=3">
-    <title>devavia — Поиск дешёвых авиабилетов и отелей</title>
+    <link rel="stylesheet" href="style.css?v=4">
+    <title>devavia — Тут покупают дешёвые авиабилеты</title>
 </head>
 <body data-page-id="home">
     <div id="toast" class="toast"></div>
@@ -59,59 +59,80 @@
         </div>
     </header>
 
-    <section class="hero" style="padding: 44px 0 48px;">
+    <section class="avs-hero">
         <div class="container">
-            <div class="hero-header">
-                <h1>Поиск дешёвых <span class="brand-text" id="heroWord">авиабилетов</span></h1>
-                <p>Прямые рейсы по всему миру, отели и ИИ-подбор отпуска на devavia</p>
+            <div class="avs-hero-header">
+                <h1 id="heroMainTitle">Тут покупают дешёвые <span id="heroWord">авиабилеты</span></h1>
             </div>
 
-            <div class="search-tabs">
-                <button class="tab-btn active" data-mode="avia" onclick="switchMode('avia')">✈️ Авиа</button>
-                <button class="tab-btn" data-mode="hotel" onclick="switchMode('hotel')">🏨 Отели</button>
-                <button class="tab-btn" data-mode="ai" onclick="switchMode('ai')">✨ ИИ-подбор</button>
-                <button class="tab-btn" data-mode="train" onclick="switchMode('train')">🚆 Ж/Д</button>
+            <div class="avs-mode-tiles">
+                <button class="avs-tile-btn active" data-mode="avia" onclick="switchMode('avia')"><span>✈️</span><span>Авиабилеты</span></button>
+                <button class="avs-tile-btn" data-mode="hotel" onclick="switchMode('hotel')"><span>🏨</span><span>Отели</span></button>
+                <button class="avs-tile-btn" data-mode="ai" onclick="switchMode('ai')"><span>✨</span><span>ИИ-подбор</span></button>
+                <button class="avs-tile-btn" data-mode="train" onclick="switchMode('train')"><span>🚆</span><span>Ж/Д билеты</span></button>
+                <a class="avs-tile-btn" href="explore.html"><span>🗺</span><span>Куда угодно</span></a>
             </div>
 
-            <!-- Обычный поиск -->
-            <div class="search-panel" id="transportPanel">
-                <form class="search-grid" onsubmit="goToResultsPage(event)">
-                    <div class="field-box"><label>Откуда</label><input type="text" id="fromCity" value="Москва" list="citiesList" oninput="fetchLivePlaces(this.value)" required></div>
-                    <button type="button" class="swap-btn" onclick="swapCitiesOnly()">⇄</button>
-                    <div class="field-box"><label>Куда</label><input type="text" id="toCity" value="Ереван" list="citiesList" oninput="fetchLivePlaces(this.value)" required></div>
-                    <div class="field-box"><label>Туда</label><input type="date" id="dateFrom" required></div>
-                    <div class="field-box"><label>Обратно</label><input type="date" id="dateTo"></div>
-                    <div class="field-box">
+            <!-- Монолитная полоса поиска Авиа / ЖД -->
+            <form class="avs-search-strip" id="transportPanel" onsubmit="goToResultsPage(event)">
+                <div class="avs-inputs-bar">
+                    <div class="avs-cell">
+                        <label>Откуда</label>
+                        <input type="text" id="fromCity" value="Москва" list="citiesList" oninput="fetchLivePlaces(this.value)" required>
+                        <span class="avs-iata-tag" id="fromIataHint">MOW</span>
+                        <button type="button" class="avs-swap-circle" onclick="swapCitiesOnly()" title="Поменять города">⇄</button>
+                    </div>
+                    <div class="avs-cell">
+                        <label>Куда</label>
+                        <input type="text" id="toCity" placeholder="Куда" list="citiesList" oninput="fetchLivePlaces(this.value)" required>
+                    </div>
+                    <div class="avs-cell">
+                        <label>Когда</label>
+                        <input type="date" id="dateFrom" required>
+                    </div>
+                    <div class="avs-cell">
+                        <label>Обратно</label>
+                        <input type="date" id="dateTo">
+                    </div>
+                    <div class="avs-cell">
                         <label>Пассажиры и класс</label>
                         <select id="passSelect">
-                            <option value="1_eco">1 пасс., Эконом</option>
-                            <option value="2_eco">2 пасс., Эконом</option>
-                            <option value="3_eco">3 пасс., Эконом</option>
-                            <option value="1_biz">1 пасс., Бизнес</option>
-                            <option value="2_biz">2 пасс., Бизнес</option>
+                            <option value="1_eco">1 пассажир, Эконом</option>
+                            <option value="2_eco">2 пассажира, Эконом</option>
+                            <option value="3_eco">3 пассажира, Эконом</option>
+                            <option value="1_biz">1 пассажир, Бизнес</option>
+                            <option value="2_biz">2 пассажира, Бизнес</option>
                         </select>
                     </div>
-                    <button type="submit" class="btn btn-primary search-submit">Найти билеты</button>
-                </form>
-            </div>
+                </div>
+                <button type="submit" class="avs-big-submit">Найти билеты</button>
+            </form>
 
-            <!-- ИИ-подборщик отпуска -->
-            <div class="search-panel" id="aiTripPanel" style="display:none;">
-                <form class="search-grid ai-mode" onsubmit="goToAiResultsPage(event)">
-                    <div class="field-box">
-                        <label>Опишите идеальный отпуск</label>
-                        <input type="text" id="aiQueryInput" value="На море вдвоём без визы на 5 дней" placeholder="Например: в горы без визы или на море вдвоём" required>
+            <!-- Поиск Отелей -->
+            <form class="avs-search-strip" id="hotelPanel" style="display:none;" onsubmit="goToHotelResultsPage(event)">
+                <div class="avs-inputs-bar hotel-strip">
+                    <div class="avs-cell"><label>Город или отель</label><input type="text" id="hotelCity" value="Стамбул" list="citiesList" required></div>
+                    <div class="avs-cell"><label>Заезд</label><input type="date" id="checkInDate" required></div>
+                    <div class="avs-cell"><label>Выезд</label><input type="date" id="checkOutDate" required></div>
+                    <div class="avs-cell">
+                        <label>Гости</label>
+                        <select id="hotelGuestsSelect"><option value="2">2 взрослых, 1 номер</option><option value="1">1 взрослый</option><option value="3">3 взрослых</option></select>
                     </div>
-                    <div class="field-box">
-                        <label>Общий бюджет (Перелёт + Отель, ₽)</label>
-                        <input type="number" id="aiBudgetInput" value="65000" min="15000" step="5000" required>
-                    </div>
-                    <button type="submit" class="btn btn-primary search-submit">✨ Подобрать тур</button>
-                </form>
-            </div>
+                </div>
+                <button type="submit" class="avs-big-submit">Найти отели</button>
+            </form>
+
+            <!-- ИИ-подбор тура -->
+            <form class="avs-search-strip" id="aiTripPanel" style="display:none;" onsubmit="goToAiResultsPage(event)">
+                <div class="avs-inputs-bar ai-strip">
+                    <div class="avs-cell"><label>Опишите идеальный отпуск</label><input type="text" id="aiQueryInput" value="На море вдвоём без визы на 5 дней" required></div>
+                    <div class="avs-cell"><label>Бюджет (Перелёт + Отель, ₽)</label><input type="number" id="aiBudgetInput" value="65000" min="15000" step="5000" required></div>
+                </div>
+                <button type="submit" class="avs-big-submit">✨ Подобрать тур</button>
+            </form>
 
             <!-- Конструктор сложного маршрута -->
-            <div class="search-panel" id="multiRoutePanel" style="display:none;">
+            <div class="search-panel" id="multiRoutePanel" style="display:none; max-width:1080px; margin:0 auto; color:var(--text-main);">
                 <div id="multiLegsContainer"></div>
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:8px;">
                     <button type="button" class="btn btn-outline btn-sm" onclick="addMultiLeg()">➕ Добавить перелёт</button>
@@ -119,37 +140,56 @@
                 </div>
             </div>
 
-            <!-- Поиск отелей -->
-            <div class="search-panel" id="hotelPanel" style="display:none;">
-                <form class="search-grid hotel-mode" onsubmit="goToHotelResultsPage(event)">
-                    <div class="field-box"><label>Город или отель</label><input type="text" id="hotelCity" value="Стамбул" list="citiesList" required></div>
-                    <div class="field-box"><label>Заезд</label><input type="date" id="checkInDate" required></div>
-                    <div class="field-box"><label>Выезд</label><input type="date" id="checkOutDate" required></div>
-                    <div class="field-box">
-                        <label>Гости</label>
-                        <select id="hotelGuestsSelect"><option value="2">2 взрослых, 1 номер</option><option value="1">1 взрослый</option><option value="3">3 взрослых</option></select>
-                    </div>
-                    <button type="submit" class="btn btn-primary search-submit">Найти отели</button>
-                </form>
-            </div>
-
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:14px;">
-                <div class="recent-bar" style="margin-top:0;" id="recentSearchesBar"></div>
-                <button type="button" id="toggleMultiBtn" class="btn btn-outline btn-sm" onclick="toggleMultiRouteMode()">🔀 Сложный маршрут</button>
+            <div class="avs-sub-bar">
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <button type="button" id="toggleMultiBtn" class="avs-ghost-pill" onclick="toggleMultiRouteMode()">🔀 Сложный маршрут</button>
+                    <button type="button" class="avs-ghost-pill" onclick="openAiChat()">🤖 devavia AI</button>
+                </div>
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:12px;">
+                    <input type="checkbox" checked style="accent-color:#FF6F32;"> Открывать отели в новой вкладке
+                </label>
             </div>
         </div>
     </section>
 
-    <main class="container" style="padding: 28px 16px 40px; flex:1;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:6px;">
-            <div>
-                <h2 style="font-size:22px;">🔥 Популярные направления из г. <span class="brand-text" id="homeOriginLabel">Москва</span></h2>
-                <p style="font-size:13px; color:var(--text-muted);">Нажмите на направление, чтобы посмотреть все рейсы и цены по дням</p>
+    <main class="container" style="flex:1;">
+        <!-- Две фирменные крупные карточки как на скриншоте -->
+        <div class="avs-bento-grid">
+            <!-- Левая карточка: Горящие билеты -->
+            <div class="avs-hot-box">
+                <div class="avs-hot-head">
+                    <div>
+                        <h2 style="font-size:22px; font-weight:800;">Горящие билеты</h2>
+                        <p style="font-size:13px; color:var(--text-muted);">Скоро разберут • Вылет из г. <span id="homeOriginLabel">Москва</span></p>
+                    </div>
+                    <div class="avs-fire-badge">🔥</div>
+                </div>
+                <div id="hotTicketSlider"></div>
             </div>
-            <a href="explore.html" class="btn btn-outline btn-sm">🗺 Открыть карту цен</a>
+
+            <!-- Правая карточка: Направления и страны -->
+            <div class="avs-promo-banner" onclick="window.location.href='explore.html'">
+                <div>
+                    <span style="background:rgba(255,255,255,0.18); padding:4px 10px; border-radius:99px; font-size:11px; font-weight:700;">ИНТЕРАКТИВНАЯ КАРТА ЦЕН</span>
+                    <h2 style="font-size:26px; font-weight:800; line-height:1.2; margin-top:12px;">Куда улететь в 2026 году по вашему бюджету</h2>
+                    <p style="font-size:13px; opacity:0.85; margin-top:8px;">Сравните цены по всему миру и откройте безвизовые направления на карте</p>
+                </div>
+                <div class="avs-promo-tags">
+                    <span class="avs-promo-tag">🌍 Страны</span>
+                    <span class="avs-promo-tag">🏙 Города</span>
+                    <span class="avs-promo-tag">🛂 Без визы →</span>
+                </div>
+            </div>
         </div>
 
-        <div class="dest-grid" id="homePopularGrid"></div>
+        <!-- Популярные направления ниже -->
+        <div style="max-width:1080px; margin:0 auto 36px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                <h3 style="font-size:19px;">Популярные направления</h3>
+                <div class="recent-bar" style="margin-top:0;" id="recentSearchesBar"></div>
+            </div>
+            <div class="dest-grid" id="homePopularGrid"></div>
+        </div>
     </main>
 
     <nav class="mobile-bottom-nav">
@@ -196,6 +236,6 @@
         </div>
     </div>
 
-    <script src="app.js?v=13"></script>
+    <script src="app.js?v=14"></script>
 </body>
 </html>
