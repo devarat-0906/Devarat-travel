@@ -13,10 +13,10 @@
     <meta name="theme-color" content="#C87A45">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 120 110'%3E%3Crect width='120' height='110' rx='24' fill='%23121215'/%3E%3Cpath d='M66 10V45C62 39 54 36 46 36C29.4 36 16 49.4 16 66C16 74.8 19.8 82.7 25.8 88.2L32.5 81.5C28.3 77.6 25.5 72.1 25.5 66C25.5 54.7 34.7 45.5 46 45.5C57.3 45.5 66.5 54.7 66.5 66L98 97.5L105 90.5L75.5 61V17L66 10Z' fill='%23D98A54'/%3E%3Cpath d='M32 88L53 60L64 74L71 66L88 88H76L69 78L62 86L53 73L41 88H32Z' fill='%23D98A54'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="style.css?v=1">
+    <link rel="stylesheet" href="style.css?v=3">
     <title>devavia — Поиск дешёвых авиабилетов и отелей</title>
 </head>
-<body data-page-id="search">
+<body data-page-id="home">
     <div id="toast" class="toast"></div>
 
     <header>
@@ -59,7 +59,7 @@
         </div>
     </header>
 
-    <section class="hero">
+    <section class="hero" style="padding: 44px 0 48px;">
         <div class="container">
             <div class="hero-header">
                 <h1>Поиск дешёвых <span class="brand-text" id="heroWord">авиабилетов</span></h1>
@@ -75,15 +75,15 @@
 
             <!-- Обычный поиск -->
             <div class="search-panel" id="transportPanel">
-                <form class="search-grid" onsubmit="runSearch(event)">
+                <form class="search-grid" onsubmit="goToResultsPage(event)">
                     <div class="field-box"><label>Откуда</label><input type="text" id="fromCity" value="Москва" list="citiesList" oninput="fetchLivePlaces(this.value)" required></div>
-                    <button type="button" class="swap-btn" onclick="swapCities()">⇄</button>
+                    <button type="button" class="swap-btn" onclick="swapCitiesOnly()">⇄</button>
                     <div class="field-box"><label>Куда</label><input type="text" id="toCity" value="Ереван" list="citiesList" oninput="fetchLivePlaces(this.value)" required></div>
-                    <div class="field-box"><label>Туда</label><input type="date" id="dateFrom" required onchange="renderResults();"></div>
-                    <div class="field-box"><label>Обратно</label><input type="date" id="dateTo" onchange="renderResults();"></div>
+                    <div class="field-box"><label>Туда</label><input type="date" id="dateFrom" required></div>
+                    <div class="field-box"><label>Обратно</label><input type="date" id="dateTo"></div>
                     <div class="field-box">
                         <label>Пассажиры и класс</label>
-                        <select id="passSelect" onchange="updatePaxAndClass(this.value)">
+                        <select id="passSelect">
                             <option value="1_eco">1 пасс., Эконом</option>
                             <option value="2_eco">2 пасс., Эконом</option>
                             <option value="3_eco">3 пасс., Эконом</option>
@@ -97,7 +97,7 @@
 
             <!-- ИИ-подборщик отпуска -->
             <div class="search-panel" id="aiTripPanel" style="display:none;">
-                <form class="search-grid ai-mode" onsubmit="runAiTripSearch(event)">
+                <form class="search-grid ai-mode" onsubmit="goToAiResultsPage(event)">
                     <div class="field-box">
                         <label>Опишите идеальный отпуск</label>
                         <input type="text" id="aiQueryInput" value="На море вдвоём без визы на 5 дней" placeholder="Например: в горы без визы или на море вдвоём" required>
@@ -115,13 +115,13 @@
                 <div id="multiLegsContainer"></div>
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:8px;">
                     <button type="button" class="btn btn-outline btn-sm" onclick="addMultiLeg()">➕ Добавить перелёт</button>
-                    <button type="button" class="btn btn-primary" onclick="runMultiSearch()">Найти сложный маршрут</button>
+                    <button type="button" class="btn btn-primary" onclick="goToMultiResultsPage()">Найти сложный маршрут</button>
                 </div>
             </div>
 
             <!-- Поиск отелей -->
             <div class="search-panel" id="hotelPanel" style="display:none;">
-                <form class="search-grid hotel-mode" onsubmit="runSearch(event)">
+                <form class="search-grid hotel-mode" onsubmit="goToHotelResultsPage(event)">
                     <div class="field-box"><label>Город или отель</label><input type="text" id="hotelCity" value="Стамбул" list="citiesList" required></div>
                     <div class="field-box"><label>Заезд</label><input type="date" id="checkInDate" required></div>
                     <div class="field-box"><label>Выезд</label><input type="date" id="checkOutDate" required></div>
@@ -133,59 +133,30 @@
                 </form>
             </div>
 
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:14px;">
                 <div class="recent-bar" style="margin-top:0;" id="recentSearchesBar"></div>
                 <button type="button" id="toggleMultiBtn" class="btn btn-outline btn-sm" onclick="toggleMultiRouteMode()">🔀 Сложный маршрут</button>
             </div>
         </div>
     </section>
 
-    <main class="container results-layout" style="flex:1;">
-        <aside class="card-box" id="filtersAside" style="height:fit-content;">
-            <div class="mobile-drawer-head">
-                <strong style="font-size:17px;">Фильтры</strong>
-                <button type="button" class="btn btn-primary btn-sm" onclick="toggleMobileFilters(false)">Готово</button>
+    <main class="container" style="padding: 28px 16px 40px; flex:1;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:6px;">
+            <div>
+                <h2 style="font-size:22px;">🔥 Популярные направления из г. <span class="brand-text" id="homeOriginLabel">Москва</span></h2>
+                <p style="font-size:13px; color:var(--text-muted);">Нажмите на направление, чтобы посмотреть все рейсы и цены по дням</p>
             </div>
-            <div id="dynamicFilters"></div>
-            <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
-                <button class="btn btn-outline btn-sm" style="width:100%;" onclick="openAlertModal()">🔔 Следить за ценой</button>
-            </div>
-        </aside>
+            <a href="explore.html" class="btn btn-outline btn-sm">🗺 Открыть карту цен</a>
+        </div>
 
-        <section>
-            <div class="mobile-filter-bar">
-                <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="toggleMobileFilters(true)">🎛 Фильтры</button>
-                <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="openAlertModal()">🔔 Следить за ценой</button>
-            </div>
-
-            <div class="card-box" id="calBox" style="margin-bottom:16px;">
-                <div style="display:flex; justify-content:space-between; font-size:13px; flex-wrap:wrap; gap:6px;">
-                    <strong>📊 Реальные цены по дням месяца</strong>
-                    <span style="color:var(--text-muted);">Нажмите на дату для фильтрации</span>
-                </div>
-                <div class="cal-bars" id="calBars"></div>
-            </div>
-
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
-                <div>
-                    <h2 style="font-size:19px;" id="resHeading">Москва → Ереван</h2>
-                    <span style="font-size:12px; color:var(--text-muted);" id="resSub">Загрузка...</span>
-                </div>
-                <div style="display:flex; gap:6px;">
-                    <button class="btn btn-outline btn-sm" onclick="setSort('cheap')">Дешевле</button>
-                    <button class="btn btn-outline btn-sm" onclick="setSort('fast')">Быстрее</button>
-                </div>
-            </div>
-
-            <div id="resultsContainer"></div>
-        </section>
+        <div class="dest-grid" id="homePopularGrid"></div>
     </main>
 
     <nav class="mobile-bottom-nav">
         <a class="mob-nav-btn active" href="index.html"><span>🔍</span><span>Поиск</span></a>
         <a class="mob-nav-btn" href="explore.html"><span>🌍</span><span>Куда угодно</span></a>
         <a class="mob-nav-btn" href="trips.html"><span>🎫</span><span>Билеты</span></a>
-        <a class="mob-nav-btn" href="help.html"><span>🛫</span><span>Табло</span></a>
+        <a class="mob-nav-btn" href="profile.html"><span>👤</span><span>Профиль</span></a>
     </nav>
 
     <datalist id="citiesList">
@@ -196,17 +167,8 @@
         <option value="Тбилиси"><option value="Баку"><option value="Пекин"><option value="Калининград">
     </datalist>
 
-    <div class="modal-backdrop" id="bookingModal" onclick="if(event.target===this) closeModals()">
-        <div class="modal" id="bookingModalBox"><button class="modal-close" onclick="closeModals()">✕</button><div id="bookingBody"></div></div>
-    </div>
-    <div class="modal-backdrop" id="authModal" onclick="if(event.target===this) closeModals()">
-        <div class="modal"><button class="modal-close" onclick="closeModals()">✕</button><div id="authBody"></div></div>
-    </div>
     <div class="modal-backdrop" id="statsModal" onclick="if(event.target===this) closeModals()">
         <div class="modal"><button class="modal-close" onclick="closeModals()">✕</button><div id="statsBody"></div></div>
-    </div>
-    <div class="modal-backdrop" id="alertModal" onclick="if(event.target===this) closeModals()">
-        <div class="modal"><button class="modal-close" onclick="closeModals()">✕</button><div id="alertBody"></div></div>
     </div>
 
     <button type="button" class="ai-fab" onclick="openAiChat()">🤖 devavia AI</button>
@@ -234,6 +196,6 @@
         </div>
     </div>
 
-    <script src="app.js?v=10"></script>
+    <script src="app.js?v=13"></script>
 </body>
 </html>
