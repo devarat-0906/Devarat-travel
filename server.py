@@ -43,6 +43,10 @@ def serve_trips_html():
 def serve_help_html():
     return FileResponse("help.html")
 
+@app.get("/profile.html")
+def serve_profile_html():
+    return FileResponse("profile.html")
+
 @app.get("/style.css")
 def serve_style_css():
     return FileResponse("style.css", media_type="text/css")
