@@ -46,6 +46,10 @@ def serve_help_html():
 @app.get("/profile.html")
 def serve_profile_html():
     return FileResponse("profile.html")
+    
+    @app.get("/results.html")
+def serve_results_html():
+    return FileResponse("results.html")
 
 @app.get("/style.css")
 def serve_style_css():
