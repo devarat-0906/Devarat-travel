@@ -28,6 +28,14 @@ const VISA_RULES_RU = {
     "Лондон": "🛂 Требуется национальная виза Великобритании"
 };
 
+const DEFAULT_CHECKLIST = [
+    { id: "c1", text: "Проверить срок действия загранпаспорта / паспорта РФ", done: false },
+    { id: "c2", text: "Сохранить маршрут-квитанцию и бронь отеля офлайн", done: false },
+    { id: "c3", text: "Измерить ручную кладь по требованиям авиакомпании", done: false },
+    { id: "c4", text: "Оформить туристическую страховку на даты поездки", done: false },
+    { id: "c5", text: "Пройти онлайн-регистрацию за 24 часа до вылета", done: false }
+];
+
 function safeReadStorage(key, fallback) {
     try {
         const raw = localStorage.getItem(key);
@@ -65,6 +73,7 @@ let state = {
     bookings: safeReadStorage("devarat_travel_bookings", []),
     favorites: safeReadStorage("devavia_favorites", []),
     alerts: safeReadStorage("devavia_alerts", []),
+    checklist: safeReadStorage("devavia_checklist", DEFAULT_CHECKLIST),
     recent: safeReadStorage("devavia_recent", [
         { from: "Москва", to: "Ереван" },
         { from: "Москва", to: "Стамбул" },
@@ -90,6 +99,7 @@ let currentAlertPrice = 0;
 let deferredPwaPrompt = null;
 let exploreLeafletMap = null;
 let exploreMarkersLayer = null;
+let lastAdminPass = "";
 
 window.addEventListener("beforeinstallprompt", function(e) {
     e.preventDefault();
@@ -115,6 +125,16 @@ function registerServiceWorker() {
     if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("sw.js").catch(function() {});
     }
+}
+
+function updateDynamicSeo(from, to, minRub) {
+    const pricePart = minRub ? (" от " + fmtPrice(minRub)) : "";
+    const titleStr = "Авиабилеты " + from + " — " + to + pricePart + " | devavia";
+    document.title = titleStr;
+    const og = document.getElementById("ogTitle");
+    if (og) og.setAttribute("content", titleStr);
+    const md = document.getElementById("metaDesc");
+    if (md) md.setAttribute("content", "Купить дешёвые авиабилеты " + from + " — " + to + pricePart + ". Сравнение рейсов, отелей и онлайн-табло на devavia.");
 }
 
 function initApp() {
@@ -235,6 +255,62 @@ async function runMultiSearch() {
     applyFiltersAndDraw();
 }
 
+async function runAiTripSearch(e) {
+    e.preventDefault();
+    const box = document.getElementById("resultsContainer");
+    const q = document.getElementById("aiQueryInput").value || "На море без визы";
+    const budget = parseInt(document.getElementById("aiBudgetInput").value, 10) || 65000;
+    const from = document.getElementById("fromCity").value || "Москва";
+
+    document.getElementById("calBox").style.display = "none";
+    document.getElementById("resHeading").textContent = "✨ ИИ-подбор отпуска из г. " + from;
+    document.getElementById("resSub").textContent = "Анализируем перелёты и отели под запрос: «" + q + "»";
+    box.innerHTML = '<div class="card-box" style="text-align:center; padding:34px;">✨ ИИ-помощник devavia подбирает лучший перелёт и отель под ваш бюджет...</div>';
+
+    try {
+        const url = API_URL + "/ai-trip?query=" + encodeURIComponent(q)
+            + "&origin_city=" + encodeURIComponent(from) + "&budget=" + budget;
+        const res = await fetch(url);
+        const pkg = await res.json();
+
+        let html = '<div class="ai-bundle-card">';
+        html += '<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">';
+        html += '<div><span class="tag-pill">✨ ИИ-рекомендация • ' + pkg.dates + '</span>';
+        html += '<h3 style="font-size:22px; margin-top:8px;">' + from + ' → ' + pkg.destination + '</h3>';
+        html += '<p style="font-size:13px; color:var(--text-muted); margin-top:4px;">' + pkg.reason + '</p></div>';
+        html += '<div style="text-align:right;"><div style="font-size:11px; color:var(--text-muted);">Итого за тур (Перелёт + Отель)</div>';
+        html += '<div class="avs-price" style="color:var(--copper);">' + fmtPrice(pkg.total_price) + '</div></div></div>';
+
+        html += '<div class="ai-bundle-grid">';
+        if (pkg.flight) {
+            html += '<div class="ai-sub-box"><div style="font-size:11px; font-weight:700; color:var(--copper);">✈️ ПЕРЕЛЁТ ТУДА И ОБРАТНО</div>';
+            html += '<div style="font-weight:800; font-size:15px; margin:4px 0;">' + pkg.flight.carrier + '</div>';
+            html += '<div style="font-size:12px; color:var(--text-muted);">Вылет ' + pkg.flight.dep + ' • В пути ' + pkg.flight.durText + '</div>';
+            html += '<div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">';
+            html += '<strong>' + fmtPrice(pkg.flight.price) + '</strong>';
+            if (pkg.flight.buyUrl) {
+                html += '<a href="' + pkg.flight.buyUrl + '" target="_blank" class="btn btn-outline btn-sm">Билет ↗</a>';
+            }
+            html += '</div></div>';
+        }
+        if (pkg.hotel) {
+            html += '<div class="ai-sub-box"><div style="font-size:11px; font-weight:700; color:var(--copper);">🏨 ПРОЖИВАНИЕ (5 НОЧЕЙ)</div>';
+            html += '<div style="font-weight:800; font-size:15px; margin:4px 0;">' + pkg.hotel.name + '</div>';
+            html += '<div style="font-size:12px; color:var(--text-muted);">' + pkg.hotel.district + '</div>';
+            html += '<div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">';
+            html += '<strong>' + fmtPrice(pkg.hotel.price) + '</strong>';
+            if (pkg.hotel.buyUrl) {
+                html += '<a href="' + pkg.hotel.buyUrl + '" target="_blank" class="btn btn-outline btn-sm">Отель ↗</a>';
+            }
+            html += '</div></div>';
+        }
+        html += '</div></div>';
+        box.innerHTML = html;
+    } catch (err) {
+        box.innerHTML = '<div class="card-box" style="text-align:center;">Не удалось сформировать подборку. Попробуйте повторить запрос.</div>';
+    }
+}
+
 function openAlertModal() {
     const from = document.getElementById("fromCity").value || "Москва";
     const to = document.getElementById("toCity").value || "Ереван";
@@ -283,7 +359,6 @@ async function submitPriceAlert(e) {
     closeModals();
     showToast("🔔 Подписка сохранена! Доступна во вкладке «Билеты»");
 }
-
 function updatePaxAndClass(val) {
     const parts = val.split("_");
     state.pax = parseInt(parts[0], 10) || 1;
@@ -364,9 +439,15 @@ function openOwnerStats() {
     document.getElementById("statsModal").classList.add("open");
 }
 
+function downloadStatsCsv() {
+    if (!lastAdminPass) return;
+    window.open(API_URL + "/stats/export?password=" + encodeURIComponent(lastAdminPass), "_blank");
+}
+
 async function loadOwnerStatsWithPass(e) {
     e.preventDefault();
     const passVal = document.getElementById("ownerPassInput").value;
+    lastAdminPass = passVal;
     const body = document.getElementById("statsBody");
     body.innerHTML = '<h3>📊 Загрузка аналитики...</h3>';
     try {
@@ -391,11 +472,13 @@ async function loadOwnerStatsWithPass(e) {
         html += '<div class="stat-box"><div class="stat-num">' + (st.alerts || 0) + '</div><div style="font-size:11px; color:var(--text-muted);">Подписок</div></div>';
         html += '</div><h4 style="font-size:13px; margin:10px 0 6px;">Популярные направления:</h4>';
         html += topHtml || '<p style="font-size:12px; color:var(--text-muted);">Пока нет данных</p>';
+        html += '<button type="button" class="btn btn-outline btn-sm" style="width:100%; margin-top:14px;" onclick="downloadStatsCsv()">📥 Скачать аналитику в Excel / CSV</button>';
         body.innerHTML = html;
     } catch (err) {
         body.innerHTML = '<h3>📊 Статистика временно недоступна</h3>';
     }
 }
+
 let placeTimer = null;
 function fetchLivePlaces(val) {
     clearTimeout(placeTimer);
@@ -476,14 +559,15 @@ function switchMode(m) {
     for (let i = 0; i < tabs.length; i++) {
         tabs[i].classList.toggle("active", tabs[i].dataset.mode === m);
     }
-    const words = { avia: "авиабилетов", train: "Ж/Д билетов", hotel: "отелей" };
-    document.getElementById("heroWord").textContent = words[m];
+    const words = { avia: "авиабилетов", train: "Ж/Д билетов", hotel: "отелей", ai: "туров с ИИ" };
+    document.getElementById("heroWord").textContent = words[m] || "авиабилетов";
     document.getElementById("transportPanel").style.display =
         (m === "avia" && !state.isMulti) || m === "train" ? "block" : "none";
     document.getElementById("multiRoutePanel").style.display =
         (m === "avia" && state.isMulti) ? "block" : "none";
     document.getElementById("hotelPanel").style.display = m === "hotel" ? "block" : "none";
-    if (!state.isMulti) renderResults();
+    document.getElementById("aiTripPanel").style.display = m === "ai" ? "block" : "none";
+    if (!state.isMulti && m !== "ai") renderResults();
 }
 
 function swapCities() {
@@ -555,7 +639,6 @@ function renderLiveCalFromOffers() {
     }
     document.getElementById("calBars").innerHTML = html;
 }
-
 let sidebarAirports = [];
 let sidebarAirlines = [];
 
@@ -694,6 +777,8 @@ async function renderResults() {
             rawOffers = data.flights || [];
             isLiveSearch = data.mode === "live";
             document.getElementById("resHeading").textContent = from + (retDt ? " ⇄ " : " → ") + to;
+            const minP = rawOffers.length > 0 ? rawOffers[0].price : 0;
+            updateDynamicSeo(from, to, minP);
         } catch (e) {
             rawOffers = [];
         }
@@ -1213,7 +1298,51 @@ function jumpToRoute(f, t, dt) {
     switchMode("avia");
 }
 
+function toggleChecklistItem(idx) {
+    state.checklist[idx].done = !state.checklist[idx].done;
+    localStorage.setItem("devavia_checklist", JSON.stringify(state.checklist));
+    renderChecklist();
+}
+
+function renderChecklist() {
+    const box = document.getElementById("travelChecklistBox");
+    if (!box) return;
+    let html = "";
+    for (let i = 0; i < state.checklist.length; i++) {
+        const item = state.checklist[i];
+        const styleStr = item.done ? "text-decoration:line-through; color:var(--text-muted);" : "";
+        html += '<label class="check-row" style="padding:7px 0; border-bottom:1px solid var(--border);">';
+        html += '<input type="checkbox" ' + (item.done ? "checked" : "") + ' onchange="toggleChecklistItem(' + i + ')">';
+        html += '<span style="' + styleStr + '">' + item.text + '</span></label>';
+    }
+    box.innerHTML = html;
+}
+
+async function checkFlightStatusUI(e) {
+    e.preventDefault();
+    const num = document.getElementById("statusFlightNum").value || "SU-1862";
+    const city = document.getElementById("statusCityInput").value || "Ереван";
+    const resBox = document.getElementById("flightStatusResult");
+    resBox.innerHTML = '<div style="font-size:13px; color:var(--text-muted);">⏳ Проверяем статус рейса и погоду...</div>';
+    try {
+        const url = API_URL + "/flight-status?flight_num=" + encodeURIComponent(num)
+            + "&city=" + encodeURIComponent(city);
+        const res = await fetch(url);
+        const st = await res.json();
+        let html = '<div style="background:var(--bg-subtle); border:1px solid var(--border); border-radius:12px; padding:14px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;">';
+        html += '<div><div style="font-size:12px; color:var(--text-muted);">' + st.airline + ' • <strong>' + st.flight + '</strong></div>';
+        html += '<div style="font-size:15px; font-weight:800; color:var(--success); margin:3px 0;">✓ ' + st.status + '</div>';
+        html += '<div style="font-size:12px; color:var(--text-muted);">' + st.terminal + '</div></div>';
+        html += '<div style="text-align:right;"><div style="font-size:12px; color:var(--text-muted);">Погода в г. ' + st.city + '</div>';
+        html += '<div style="font-size:17px; font-weight:800; color:var(--copper); margin-top:3px;">🌤 ' + st.weather + '</div></div></div>';
+        resBox.innerHTML = html;
+    } catch (err) {
+        resBox.innerHTML = '<div style="font-size:13px; color:var(--danger);">Не удалось получить данные табло</div>';
+    }
+}
+
 function renderTripsPage() {
+    renderChecklist();
     const alertBox = document.getElementById("alertsPageContainer");
     if (state.alerts.length > 0) {
         let aHtml = '<h3 style="font-size:17px; margin-bottom:10px;">🔔 Отслеживаемые цены (' + state.alerts.length + ')</h3>';
