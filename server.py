@@ -1,5 +1,5 @@
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import sqlite3
@@ -19,6 +19,7 @@ app.add_middleware(
 
 TRAVELPAYOUTS_TOKEN = os.getenv("TRAVELPAYOUTS_TOKEN", "0b29de16bc497816e12d5cbf9a99ebe2")
 PARTNER_MARKER = "824231"
+ADMIN_PASS = os.getenv("ADMIN_PASS", "devavia2026")
 
 @app.get("/")
 def serve_homepage():
@@ -27,6 +28,43 @@ def serve_homepage():
 @app.get("/app.js")
 def serve_app_js():
     return FileResponse("app.js", media_type="application/javascript")
+
+@app.get("/api/ping")
+def ping_server():
+    return {"status": "alive", "time": datetime.now().isoformat()}
+
+@app.get("/manifest.json")
+def serve_manifest():
+    icon_svg = "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 120 110'%3E%3Crect width='120' height='110' rx='24' fill='%23121215'/%3E%3Cpath d='M66 10V45C62 39 54 36 46 36C29.4 36 16 49.4 16 66C16 74.8 19.8 82.7 25.8 88.2L32.5 81.5C28.3 77.6 25.5 72.1 25.5 66C25.5 54.7 34.7 45.5 46 45.5C57.3 45.5 66.5 54.7 66.5 66L98 97.5L105 90.5L75.5 61V17L66 10Z' fill='%23D98A54'/%3E%3Cpath d='M32 88L53 60L64 74L71 66L88 88H76L69 78L62 86L53 73L41 88H32Z' fill='%23D98A54'/%3E%3C/svg%3E"
+    return JSONResponse({
+        "name": "devavia — Поиск авиабилетов и отелей",
+        "short_name": "devavia",
+        "start_url": "/",
+        "display": "standalone",
+        "background_color": "#09090B",
+        "theme_color": "#C87A45",
+        "icons": [
+            {"src": icon_svg, "sizes": "192x192", "type": "image/svg+xml"},
+            {"src": icon_svg, "sizes": "512x512", "type": "image/svg+xml"}
+        ]
+    })
+
+@app.get("/sw.js")
+def serve_service_worker():
+    sw_code = """
+self.addEventListener('install', function(e) {
+    self.skipWaiting();
+});
+self.addEventListener('activate', function(e) {
+    e.waitUntil(self.clients.claim());
+});
+self.addEventListener('fetch', function(e) {
+    e.respondWith(fetch(e.request).catch(function() {
+        return caches.match(e.request);
+    }));
+});
+"""
+    return Response(content=sw_code.strip(), media_type="application/javascript")
 
 def init_db():
     conn = sqlite3.connect("devarat.db")
@@ -137,7 +175,9 @@ def track_click(data: TrackData):
     return {"status": "ok"}
 
 @app.get("/api/stats")
-def get_owner_stats():
+def get_owner_stats(password: str = ""):
+    if password != ADMIN_PASS:
+        raise HTTPException(status_code=403, detail="Неверный пароль владельца")
     conn = sqlite3.connect("devarat.db")
     cur = conn.cursor()
     cur.execute("SELECT COUNT(*) FROM users")
@@ -216,11 +256,33 @@ CITY_FALLBACK = {
     "москва": ("MOW", "Россия"), "санкт-петербург": ("LED", "Россия"), "сочи": ("AER", "Россия"),
     "казань": ("KZN", "Россия"), "калининград": ("KGD", "Россия"), "екатеринбург": ("SVX", "Россия"),
     "минеральные воды": ("MRV", "Россия"), "стамбул": ("IST", "Турция"), "анталия": ("AYT", "Турция"),
-    "дубай": ("DXB", "ОАЭ"), "париж": ("PAR", "Франция"), "лондон": ("LON", "Великобритания"),
-    "рим": ("ROM", "Италия"), "бангкок": ("BKK", "Таиланд"), "пхукет": ("HKT", "Таиланд"),
-    "токио": ("TYO", "Япония"), "нью-йорк": ("NYC", "США"), "ереван": ("EVN", "Армения"),
-    "алматы": ("ALA", "Казахстан"), "ташкент": ("TAS", "Узбекистан"), "белград": ("BEG", "Сербия"),
-    "тбилиси": ("TBS", "Грузия"), "баку": ("GYD", "Азербайджан"), "пекин": ("PEK", "Китай")
+    "анталья": ("AYT", "Турция"), "дубай": ("DXB", "ОАЭ"), "париж": ("PAR", "Франция"),
+    "лондон": ("LON", "Великобритания"), "рим": ("ROM", "Италия"), "бангкок": ("BKK", "Таиланд"),
+    "пхукет": ("HKT", "Таиланд"), "токио": ("TYO", "Япония"), "нью-йорк": ("NYC", "США"),
+    "ереван": ("EVN", "Армения"), "алматы": ("ALA", "Казахстан"), "ташкент": ("TAS", "Узбекистан"),
+    "белград": ("BEG", "Сербия"), "тбилиси": ("TBS", "Грузия"), "баку": ("GYD", "Азербайджан"),
+    "пекин": ("PEK", "Китай")
+}
+
+CITY_COORDS = {
+    "IST": ("Стамбул", "Турция", 41.0082, 28.9784),
+    "AYT": ("Анталья", "Турция", 36.8969, 30.7133),
+    "DXB": ("Дубай", "ОАЭ", 25.2048, 55.2708),
+    "EVN": ("Ереван", "Армения", 40.1872, 44.5152),
+    "AER": ("Сочи", "Россия", 43.5855, 39.7231),
+    "LED": ("Санкт-Петербург", "Россия", 59.9343, 30.3351),
+    "BKK": ("Бангкок", "Таиланд", 13.7563, 100.5018),
+    "HKT": ("Пхукет", "Таиланд", 7.8804, 98.3923),
+    "TAS": ("Ташкент", "Узбекистан", 41.2995, 69.2401),
+    "ALA": ("Алматы", "Казахстан", 43.2220, 76.8512),
+    "GYD": ("Баку", "Азербайджан", 40.4093, 49.8671),
+    "TBS": ("Тбилиси", "Грузия", 41.7151, 44.8271),
+    "BEG": ("Белград", "Сербия", 44.7866, 20.4489),
+    "KGD": ("Калининград", "Россия", 54.7104, 20.4522),
+    "MRV": ("Минеральные Воды", "Россия", 44.2104, 43.1353),
+    "KZN": ("Казань", "Россия", 55.8304, 49.0661),
+    "PEK": ("Пекин", "Китай", 39.9042, 116.4074),
+    "PVG": ("Шанхай", "Китай", 31.2304, 121.4737)
 }
 
 AIRLINES_NAMES = {
@@ -395,6 +457,85 @@ def search_global_flights(origin_city: str, destination_city: str, depart_date: 
 
     return {"mode": "backup", "origin": orig, "destination": dest, "flights": build_backup_flights(orig, dest, depart_date)}
 
+@app.get("/api/hotels")
+def search_real_hotels(city: str, check_in: str, check_out: str, adults: int = 2):
+    log_event("search", f"Отель: {city}")
+    try:
+        dt_in = datetime.strptime(check_in[:10], "%Y-%m-%d")
+        dt_out = datetime.strptime(check_out[:10], "%Y-%m-%d")
+        nights = max(1, (dt_out - dt_in).days)
+    except Exception:
+        nights = 3
+
+    try:
+        cache_url = "https://engine." + "hotellook.com"
+        params = {
+            "location": city,
+            "checkIn": check_in[:10],
+            "checkOut": check_out[:10],
+            "adults": adults,
+            "currency": "rub",
+            "limit": 12,
+            "token": TRAVELPAYOUTS_TOKEN.strip()
+        }
+        r = requests.get(cache_url, params=params, timeout=10).json()
+        if isinstance(r, list) and len(r) > 0:
+            hotels = []
+            for idx, h in enumerate(r):
+                h_id = h.get("hotelId", 1000 + idx)
+                stars_cnt = int(h.get("stars", 4))
+                stars_str = "★" * max(1, min(5, stars_cnt))
+                price_total = int(h.get("priceFrom", 8000))
+                per_night = max(1500, price_total // nights)
+                photo_url = f"https://hotellook.com{h_id}_1/640/420.auto"
+                book_url = f"https://hotellook.com{requests.utils.quote(city)}&checkIn={check_in[:10]}&checkOut={check_out[:10]}&adults={adults}&hotelId={h_id}&marker={PARTNER_MARKER}"
+                hotels.append({
+                    "id": f"HL-{h_id}",
+                    "name": h.get("hotelName", f"Отель {city}"),
+                    "stars": stars_str,
+                    "starsNum": stars_cnt,
+                    "district": f"{city} • {nights} ноч. ({per_night} ₽/ночь)",
+                    "breakfast": (idx % 2 == 0),
+                    "freeCancel": True,
+                    "price": price_total,
+                    "city": city,
+                    "photo": photo_url,
+                    "buyUrl": book_url
+                })
+            return {"mode": "live", "hotels": hotels}
+    except Exception:
+        pass
+
+    fallback_hotels = [
+        {
+            "id": "H1",
+            "name": f"Grand Plaza {city} 5★",
+            "stars": "★★★★★",
+            "starsNum": 5,
+            "district": f"Центр города • {nights} ноч. • Рейтинг 9.4",
+            "breakfast": True,
+            "freeCancel": True,
+            "price": 6800 * nights,
+            "city": city,
+            "photo": "",
+            "buyUrl": f"https://hotellook.com{requests.utils.quote(city)}&checkIn={check_in[:10]}&checkOut={check_out[:10]}&adults={adults}&marker={PARTNER_MARKER}"
+        },
+        {
+            "id": "H2",
+            "name": f"Boutique Hotel «Горизонт» {city} 4★",
+            "stars": "★★★★",
+            "starsNum": 4,
+            "district": f"Исторический центр • {nights} ноч. • Рейтинг 8.9",
+            "breakfast": False,
+            "freeCancel": True,
+            "price": 4100 * nights,
+            "city": city,
+            "photo": "",
+            "buyUrl": f"https://hotellook.com{requests.utils.quote(city)}&checkIn={check_in[:10]}&checkOut={check_out[:10]}&adults={adults}&marker={PARTNER_MARKER}"
+        }
+    ]
+    return {"mode": "backup", "hotels": fallback_hotels}
+
 @app.get("/api/special-offers")
 def get_special_offers(origin_city: str = "Москва"):
     orig = resolve_iata(origin_city)
@@ -404,21 +545,14 @@ def get_special_offers(origin_city: str = "Москва"):
         r = requests.get(url, params=params, timeout=10).json()
         if r.get("success") and r.get("data"):
             offers = []
-            dest_names = {
-                "IST": ("Стамбул", "Турция"), "AYT": ("Анталья", "Турция"), "DXB": ("Дубай", "ОАЭ"),
-                "EVN": ("Ереван", "Армения"), "AER": ("Сочи", "Россия"), "LED": ("Санкт-Петербург", "Россия"),
-                "BKK": ("Бангкок", "Таиланд"), "HKT": ("Пхукет", "Таиланд"), "TAS": ("Ташкент", "Узбекистан"),
-                "ALA": ("Алматы", "Казахстан"), "GYD": ("Баку", "Азербайджан"), "TBS": ("Тбилиси", "Грузия"),
-                "BEG": ("Белград", "Сербия"), "KGD": ("Калининград", "Россия"), "MRV": ("Минеральные Воды", "Россия"),
-                "KZN": ("Казань", "Россия"), "PEK": ("Пекин", "Китай"), "PVG": ("Шанхай", "Китай")
-            }
             for dest_code, variants in r["data"].items():
-                if dest_code in dest_names and variants:
+                if dest_code in CITY_COORDS and variants:
                     first_key = list(variants.keys())[0]
                     info = variants[first_key]
-                    city_ru, country_ru = dest_names[dest_code]
+                    city_ru, country_ru, lat, lon = CITY_COORDS[dest_code]
                     offers.append({
                         "from": orig["name"], "to": city_ru, "country": country_ru,
+                        "lat": lat, "lon": lon,
                         "price": int(info.get("price", 0)), "date": info.get("departure_at", "")[:10],
                         "airline": AIRLINES_NAMES.get(info.get("airline", ""), info.get("airline", ""))
                     })
