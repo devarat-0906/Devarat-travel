@@ -100,6 +100,8 @@ let deferredPwaPrompt = null;
 let exploreLeafletMap = null;
 let exploreMarkersLayer = null;
 let lastAdminPass = "";
+let homePopularList = [];
+let hotTicketIndex = 0;
 
 window.addEventListener("beforeinstallprompt", function(e) {
     e.preventDefault();
@@ -271,22 +273,49 @@ function goToMultiResultsPage() {
     localStorage.setItem("devavia_multi_legs", JSON.stringify(multiLegs));
     window.location.href = "results.html?mode=multi";
 }
-
-let homePopularList = [];
 function openHomePopular(idx) {
     const item = homePopularList[idx];
     if (!item) return;
     jumpToRoute(item.from, item.to, item.date || "");
 }
 
+function nextHotTicket(e) {
+    if (e) e.stopPropagation();
+    if (homePopularList.length === 0) return;
+    hotTicketIndex = (hotTicketIndex + 1) % homePopularList.length;
+    renderHotTicketWidget();
+}
+
+function renderHotTicketWidget() {
+    const box = document.getElementById("hotTicketSlider");
+    if (!box || homePopularList.length === 0) return;
+    const item = homePopularList[hotTicketIndex];
+    const oldPrice = Math.round(item.price * 1.48);
+
+    let html = '<div class="avs-hot-ticket" onclick="openHomePopular(' + hotTicketIndex + ')">';
+    html += '<div style="display:flex; justify-content:space-between; align-items:center;">';
+    html += '<span class="avs-discount-pill">Суперскидка 32%</span>';
+    html += '<button type="button" class="icon-circle-btn" onclick="nextHotTicket(event)" title="Следующий горящий билет">›</button></div>';
+    html += '<div style="display:flex; align-items:baseline; gap:10px; margin:4px 0;">';
+    html += '<strong style="font-size:24px; font-weight:800;">' + fmtPrice(item.price) + '</strong>';
+    html += '<span style="font-size:14px; color:var(--text-muted); text-decoration:line-through;">' + fmtPrice(oldPrice) + '</span></div>';
+    html += '<div style="font-size:15px; font-weight:700; margin-bottom:4px;">' + item.from + ' — ' + item.to + '</div>';
+    html += '<div style="font-size:12px; color:var(--text-muted);">✈️ ' + item.airline + ' • Вылет: ' + (item.date || tmr) + ' • Прямой</div>';
+    html += '</div>';
+    box.innerHTML = html;
+}
+
 async function renderHomePopularDestinations() {
     const grid = document.getElementById("homePopularGrid");
-    if (!grid) return;
+    const hotBox = document.getElementById("hotTicketSlider");
+    if (!grid && !hotBox) return;
     const fromCity = (document.getElementById("fromCity") ? document.getElementById("fromCity").value : "") || "Москва";
     const lbl = document.getElementById("homeOriginLabel");
     if (lbl) lbl.textContent = fromCity;
 
-    grid.innerHTML = '<div class="card-box" style="grid-column:1/-1; text-align:center;">🌍 Загружаем популярные направления...</div>';
+    if (grid) {
+        grid.innerHTML = '<div class="card-box" style="grid-column:1/-1; text-align:center;">🌍 Загружаем популярные направления...</div>';
+    }
     try {
         const res = await fetch(API_URL + "/special-offers?origin_city=" + encodeURIComponent(fromCity));
         const data = await res.json();
@@ -297,25 +326,30 @@ async function renderHomePopularDestinations() {
 
     if (homePopularList.length === 0) {
         homePopularList = [
-            { from: fromCity, to: "Ереван", country: "Армения", price: 8450, date: tmr, airline: "Прямые рейсы" },
-            { from: fromCity, to: "Стамбул", country: "Турция", price: 11200, date: tmr, airline: "Без визы" },
-            { from: fromCity, to: "Сочи", country: "Россия", price: 5900, date: tmr, airline: "На море" },
-            { from: fromCity, to: "Дубай", country: "ОАЭ", price: 16800, date: tmr, airline: "Популярно" }
+            { from: fromCity, to: "Ереван", country: "Армения", price: 8450, date: tmr, airline: "FlyOne Armenia" },
+            { from: fromCity, to: "Стамбул", country: "Турция", price: 11200, date: tmr, airline: "Turkish Airlines" },
+            { from: fromCity, to: "Сочи", country: "Россия", price: 5900, date: tmr, airline: "Аэрофлот" },
+            { from: fromCity, to: "Дубай", country: "ОАЭ", price: 16800, date: tmr, airline: "flydubai" }
         ];
     }
 
-    let html = "";
-    for (let i = 0; i < homePopularList.length; i++) {
-        const o = homePopularList[i];
-        html += '<div class="dest-card" onclick="openHomePopular(' + i + ')">';
-        html += '<div style="display:flex; justify-content:space-between; align-items:center;">';
-        html += '<span class="tag-pill">' + o.country + '</span>';
-        html += '<strong style="color:var(--copper); font-size:15px;">от ' + fmtPrice(o.price) + '</strong></div>';
-        html += '<h3 style="margin:10px 0 4px;">' + o.from + ' → ' + o.to + '</h3>';
-        html += '<p style="font-size:12px; color:var(--text-muted);">' + o.airline + ' • Нажмите для выбора рейса →</p></div>';
+    renderHotTicketWidget();
+
+    if (grid) {
+        let html = "";
+        for (let i = 0; i < homePopularList.length; i++) {
+            const o = homePopularList[i];
+            html += '<div class="dest-card" onclick="openHomePopular(' + i + ')">';
+            html += '<div style="display:flex; justify-content:space-between; align-items:center;">';
+            html += '<span class="tag-pill">' + o.country + '</span>';
+            html += '<strong style="color:var(--copper); font-size:15px;">от ' + fmtPrice(o.price) + '</strong></div>';
+            html += '<h3 style="margin:10px 0 4px;">' + o.from + ' → ' + o.to + '</h3>';
+            html += '<p style="font-size:12px; color:var(--text-muted);">' + o.airline + ' • Нажмите для выбора рейса →</p></div>';
+        }
+        grid.innerHTML = html;
     }
-    grid.innerHTML = html;
 }
+
 function toggleMobileFilters(show) {
     const el = document.getElementById("filtersAside");
     if (!el) return;
@@ -326,6 +360,8 @@ function toggleMobileFilters(show) {
 function toggleMultiRouteMode() {
     state.isMulti = !state.isMulti;
     const btn = document.getElementById("toggleMultiBtn");
+    const isHome = (document.body.dataset.pageId || "home") === "home";
+    const showFlex = isHome ? "flex" : "block";
     if (state.isMulti) {
         switchMode("avia");
         document.getElementById("transportPanel").style.display = "none";
@@ -334,7 +370,7 @@ function toggleMultiRouteMode() {
         renderMultiLegs();
     } else {
         document.getElementById("multiRoutePanel").style.display = "none";
-        document.getElementById("transportPanel").style.display = "block";
+        document.getElementById("transportPanel").style.display = showFlex;
         btn.textContent = "🔀 Сложный маршрут";
         if (document.body.dataset.pageId === "results") renderResults();
     }
@@ -467,7 +503,6 @@ async function runAiTripSearch(e) {
         box.innerHTML = '<div class="card-box" style="text-align:center;">Не удалось сформировать подборку. Попробуйте повторить запрос.</div>';
     }
 }
-
 function openAlertModal() {
     const fromEl = document.getElementById("fromCity");
     const toEl = document.getElementById("toCity");
@@ -712,19 +747,23 @@ function switchMode(m) {
     state.filters.airport = "all";
     state.filters.timeSlot = "all";
     state.selectedCalDay = "";
-    const tabs = document.querySelectorAll(".tab-btn");
+    const tabs = document.querySelectorAll(".tab-btn, .avs-tile-btn");
     for (let i = 0; i < tabs.length; i++) {
-        tabs[i].classList.toggle("active", tabs[i].dataset.mode === m);
+        if (tabs[i].dataset.mode) {
+            tabs[i].classList.toggle("active", tabs[i].dataset.mode === m);
+        }
     }
-    const words = { avia: "авиабилетов", train: "Ж/Д билетов", hotel: "отелей", ai: "туров с ИИ" };
+    const words = { avia: "авиабилеты", train: "Ж/Д билеты", hotel: "отели", ai: "туры с ИИ" };
     const hw = document.getElementById("heroWord");
-    if (hw) hw.textContent = words[m] || "авиабилетов";
+    if (hw) hw.textContent = words[m] || "авиабилеты";
+    const isHome = (document.body.dataset.pageId || "home") === "home";
+    const showType = isHome ? "flex" : "block";
     document.getElementById("transportPanel").style.display =
-        (m === "avia" && !state.isMulti) || m === "train" ? "block" : "none";
+        (m === "avia" && !state.isMulti) || m === "train" ? showType : "none";
     document.getElementById("multiRoutePanel").style.display =
         (m === "avia" && state.isMulti) ? "block" : "none";
-    document.getElementById("hotelPanel").style.display = m === "hotel" ? "block" : "none";
-    document.getElementById("aiTripPanel").style.display = m === "ai" ? "block" : "none";
+    document.getElementById("hotelPanel").style.display = m === "hotel" ? showType : "none";
+    document.getElementById("aiTripPanel").style.display = m === "ai" ? showType : "none";
     if (document.body.dataset.pageId === "results" && !state.isMulti && m !== "ai") {
         renderResults();
     }
