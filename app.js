@@ -176,6 +176,8 @@ function initApp() {
         renderExplore();
     } else if (pageId === "trips") {
         renderTripsPage();
+    } else if (pageId === "profile") {
+        renderProfilePage("login");
     }
 }
 
@@ -272,7 +274,6 @@ async function runMultiSearch() {
     buildSidebarFilters();
     applyFiltersAndDraw();
 }
-
 async function runAiTripSearch(e) {
     e.preventDefault();
     const box = document.getElementById("resultsContainer");
@@ -379,6 +380,7 @@ async function submitPriceAlert(e) {
     closeModals();
     showToast("🔔 Подписка сохранена! Доступна на странице «Мои поездки»");
 }
+
 function updatePaxAndClass(val) {
     const parts = val.split("_");
     state.pax = parseInt(parts[0], 10) || 1;
@@ -998,7 +1000,6 @@ function applyFiltersAndDraw() {
     }
     box.innerHTML = html || '<div class="card-box" style="text-align:center; margin-top:16px;">По выбранным фильтрам вариантов нет.</div>';
 }
-
 function shareFlight(idx, event) {
     if (event) event.stopPropagation();
     const it = filteredOffers[idx];
@@ -1154,6 +1155,7 @@ function bookItem(idx) {
     const g2 = document.createElement("div"); g2.className = "form-group";
     g2.innerHTML = "<label>Номер паспорта</label>";
     const i2 = document.createElement("input"); i2.id = "bDoc"; i2.required = true; i2.placeholder = "4510 123456";
+    if (state.user && state.user.docNum) i2.value = state.user.docNum;
     g2.appendChild(i2);
 
     const btn = document.createElement("button");
@@ -1424,73 +1426,121 @@ function renderAuthBtn() {
     const area = document.getElementById("authArea");
     if (!area) return;
     if (state.user) {
-        area.innerHTML = '<button class="btn btn-primary btn-sm" onclick="openAuth(\'profile\')">👤 ' + state.user.name + '</button>';
+        area.innerHTML = '<a href="profile.html" class="btn btn-primary btn-sm">👤 ' + state.user.name + '</a>';
     } else {
-        area.innerHTML = '<button class="btn btn-primary btn-sm" onclick="openAuth(\'login\')">Войти</button>';
+        area.innerHTML = '<a href="profile.html" class="btn btn-primary btn-sm">Войти</a>';
     }
 }
 
 function openAuth(mode) {
-    const body = document.getElementById("authBody");
-    if (!body) return;
-    body.innerHTML = "";
-    if (mode === "profile" && state.user) {
-        const h = document.createElement("h3"); h.textContent = state.user.name;
-        const p = document.createElement("p"); p.style.fontSize = "13px"; p.style.color = "var(--text-muted)"; p.style.marginBottom = "16px"; p.textContent = state.user.email;
-        const bTrips = document.createElement("button"); bTrips.className = "btn btn-outline"; bTrips.style.width = "100%"; bTrips.style.marginBottom = "10px"; bTrips.textContent = "Открыть мои билеты, подписки и закладки";
-        bTrips.onclick = function() { window.location.href = "trips.html"; };
-        const bOut = document.createElement("button"); bOut.className = "btn btn-outline"; bOut.style.width = "100%"; bOut.style.color = "var(--danger)"; bOut.textContent = "Выйти";
-        bOut.onclick = function() { state.user = null; localStorage.removeItem("devarat_travel_user"); closeModals(); renderAuthBtn(); showToast("Вы вышли"); };
-        body.append(h, p, bTrips, bOut);
-    } else {
-        const isLog = mode === "login";
-        const h = document.createElement("h3"); h.textContent = isLog ? "Вход в devavia" : "Регистрация в devavia";
-        const form = document.createElement("form");
-        form.style.marginTop = "14px";
-        form.onsubmit = async function(e) {
-            e.preventDefault();
-            const em = document.getElementById("aEmail").value;
-            const pw = document.getElementById("aPass").value;
-            const nmEl = document.getElementById("aName");
-            const nm = nmEl ? nmEl.value : em.split("@")[0];
-            try {
-                const res = await fetch(API_URL + (isLog ? "/login" : "/register"), {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ name: nm, email: em, password: pw })
-                });
-                const d = await res.json();
-                if (!res.ok) { showToast(d.detail || "Ошибка"); return; }
-                state.user = { name: d.name, email: d.email };
-            } catch (err) {
-                state.user = { name: nm, email: em };
-            }
-            localStorage.setItem("devarat_travel_user", JSON.stringify(state.user));
-            closeModals();
-            renderAuthBtn();
-            showToast("Добро пожаловать, " + state.user.name + "!");
-        };
+    window.location.href = "profile.html";
+}
 
-        function addF(lbl, id, type, ph) {
-            const g = document.createElement("div"); g.className = "form-group";
-            const l = document.createElement("label"); l.textContent = lbl;
-            const i = document.createElement("input"); i.id = id; i.type = type; i.required = true; i.placeholder = ph;
-            g.append(l, i); form.appendChild(g);
-        }
-        if (!isLog) addF("Ваше ФИО", "aName", "text", "Иван Иванов");
-        addF("Email", "aEmail", "email", "mail@example.com");
-        addF("Пароль", "aPass", "password", "••••••••");
+function savePassengerDocs(e) {
+    e.preventDefault();
+    if (!state.user) return;
+    state.user.name = document.getElementById("profFullName").value.trim() || state.user.name;
+    state.user.docNum = document.getElementById("profDocNum").value.trim();
+    state.user.phone = document.getElementById("profPhone").value.trim();
+    localStorage.setItem("devarat_travel_user", JSON.stringify(state.user));
+    renderAuthBtn();
+    showToast("✓ Данные пассажира сохранены в профиле!");
+}
 
-        const sub = document.createElement("button"); sub.type = "submit"; sub.className = "btn btn-primary"; sub.style.width = "100%"; sub.textContent = isLog ? "Войти" : "Создать аккаунт";
-        form.appendChild(sub);
+function logoutProfile() {
+    state.user = null;
+    localStorage.removeItem("devarat_travel_user");
+    renderAuthBtn();
+    renderProfilePage("login");
+    showToast("Вы вышли из аккаунта");
+}
 
-        const sw = document.createElement("p"); sw.style.textAlign = "center"; sw.style.fontSize = "13px"; sw.style.marginTop = "12px";
-        const a = document.createElement("a"); a.href = "#"; a.style.color = "var(--copper)"; a.textContent = isLog ? " Регистрация" : " Войти";
-        a.onclick = function(e) { e.preventDefault(); openAuth(isLog ? "register" : "login"); };
-        sw.append(isLog ? "Нет аккаунта?" : "Есть аккаунт?", a);
-        body.append(h, form, sw);
+function renderProfilePage(authTab) {
+    const box = document.getElementById("profilePageContent");
+    if (!box) return;
+
+    if (state.user) {
+        const miles = 500 + (state.bookings.length * 350) + (state.favorites.length * 50);
+        const docVal = state.user.docNum || "";
+        const phoneVal = state.user.phone || "";
+
+        let html = '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">';
+        html += '<div><h1 style="font-size:26px;">Личный кабинет <span class="brand-text">' + state.user.name + '</span></h1>';
+        html += '<p style="font-size:13px; color:var(--text-muted);">' + state.user.email + ' • Участник программы devavia Miles</p></div>';
+        html += '<button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="logoutProfile()">Выйти из аккаунта</button></div>';
+
+        html += '<div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom:20px;">';
+        html += '<div class="stat-box"><div class="stat-num">✨ ' + miles + '</div><div style="font-size:12px; color:var(--text-muted);">Бонусных миль</div></div>';
+        html += '<div class="stat-box"><div class="stat-num">' + state.bookings.length + '</div><div style="font-size:12px; color:var(--text-muted);">Маршрут-квитанций</div></div>';
+        html += '<div class="stat-box"><div class="stat-num">' + state.alerts.length + '</div><div style="font-size:12px; color:var(--text-muted);">Подписок на цены</div></div>';
+        html += '<div class="stat-box"><div class="stat-num">' + state.favorites.length + '</div><div style="font-size:12px; color:var(--text-muted);">В избранном</div></div></div>';
+
+        html += '<div class="dest-grid" style="margin-top:0;">';
+        html += '<div class="card-box"><h3 style="margin-bottom:6px;">🪪 Документы пассажира</h3>';
+        html += '<p style="font-size:12px; color:var(--text-muted); margin-bottom:14px;">Сохраните данные один раз для быстрого оформления билетов</p>';
+        html += '<form onsubmit="savePassengerDocs(event)">';
+        html += '<div class="form-group"><label>ФИО как в документе</label><input type="text" id="profFullName" value="' + state.user.name + '" required></div>';
+        html += '<div class="form-group"><label>Серия и номер паспорта</label><input type="text" id="profDocNum" value="' + docVal + '" placeholder="4510 123456"></div>';
+        html += '<div class="form-group"><label>Телефон для связи</label><input type="tel" id="profPhone" value="' + phoneVal + '" placeholder="+7 (999) 000-00-00"></div>';
+        html += '<button type="submit" class="btn btn-primary" style="width:100%;">Сохранить данные</button></form></div>';
+
+        html += '<div class="card-box" style="display:flex; flex-direction:column; justify-content:space-between;">';
+        html += '<div><h3 style="margin-bottom:8px;">🧭 Быстрые разделы</h3>';
+        html += '<p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">Управляйте вашими билетами, следите за снижением цен и проверяйте нормы ручной клади.</p></div>';
+        html += '<div style="display:flex; flex-direction:column; gap:8px;">';
+        html += '<a href="trips.html" class="btn btn-outline" style="width:100%;">🎫 Мои билеты, подписки и чек-лист</a>';
+        html += '<a href="explore.html" class="btn btn-outline" style="width:100%;">🌍 Подобрать маршрут по бюджету</a>';
+        html += '<a href="index.html" class="btn btn-primary" style="width:100%;">✈️ Новый поиск авиабилетов</a>';
+        html += '</div></div></div>';
+
+        box.innerHTML = html;
+        return;
     }
-    document.getElementById("authModal").classList.add("open");
+
+    const isLog = authTab !== "register";
+    let formHtml = '<div class="card-box" style="max-width:440px; margin:16px auto; padding:28px;">';
+    formHtml += '<h1 style="font-size:23px; margin-bottom:6px;">' + (isLog ? "Вход в личный кабинет" : "Регистрация в devavia") + '</h1>';
+    formHtml += '<p style="font-size:13px; color:var(--text-muted); margin-bottom:18px;">Сохраняйте документы пассажира, подписки на цены и получайте 500 приветственных миль</p>';
+    formHtml += '<form onsubmit="submitProfileAuth(event, ' + isLog + ')">';
+    if (!isLog) {
+        formHtml += '<div class="form-group"><label>Ваше имя и фамилия</label><input type="text" id="profAuthName" required placeholder="Иван Иванов"></div>';
+    }
+    formHtml += '<div class="form-group"><label>Email</label><input type="email" id="profAuthEmail" required placeholder="mail@example.com"></div>';
+    formHtml += '<div class="form-group"><label>Пароль</label><input type="password" id="profAuthPass" required placeholder="••••••••"></div>';
+    formHtml += '<button type="submit" class="btn btn-primary" style="width:100%; margin-top:4px;">' + (isLog ? "Войти в кабинет" : "Создать аккаунт (+500 миль)") + '</button></form>';
+    formHtml += '<p style="text-align:center; font-size:13px; margin-top:16px;">';
+    formHtml += isLog
+        ? 'Ещё нет аккаунта? <a href="#" style="color:var(--copper); font-weight:700;" onclick="event.preventDefault(); renderProfilePage(\'register\')">Зарегистрироваться</a>'
+        : 'Уже есть аккаунт? <a href="#" style="color:var(--copper); font-weight:700;" onclick="event.preventDefault(); renderProfilePage(\'login\')">Войти</a>';
+    formHtml += '</p></div>';
+    box.innerHTML = formHtml;
+}
+
+async function submitProfileAuth(e, isLog) {
+    e.preventDefault();
+    const em = document.getElementById("profAuthEmail").value.trim();
+    const pw = document.getElementById("profAuthPass").value;
+    const nmEl = document.getElementById("profAuthName");
+    const nm = nmEl ? nmEl.value.trim() : em.split("@")[0];
+    try {
+        const res = await fetch(API_URL + (isLog ? "/login" : "/register"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: nm, email: em, password: pw })
+        });
+        const d = await res.json();
+        if (!res.ok) {
+            showToast(d.detail || "Неверный логин или пароль");
+            return;
+        }
+        state.user = { name: d.name, email: d.email, docNum: "", phone: "" };
+    } catch (err) {
+        state.user = { name: nm, email: em, docNum: "", phone: "" };
+    }
+    localStorage.setItem("devarat_travel_user", JSON.stringify(state.user));
+    renderAuthBtn();
+    renderProfilePage("login");
+    showToast("Добро пожаловать, " + state.user.name + "!");
 }
 
 function closeModals() {
